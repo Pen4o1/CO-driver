@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   speedHeat,
@@ -15,7 +15,7 @@ import {
   type UnitSystem,
 } from '@/core/units';
 import { RouteMap, type SpeedTraceOverlay } from '@/features/maps/RouteMap';
-import { SpeedLegend, type SpeedMapMarker } from '@/features/maps/SpeedTrace';
+import type { SpeedMapMarker } from '@/features/maps/SpeedTrace';
 import { colors, space, type } from '@/ui/theme';
 
 type Props = {
@@ -23,6 +23,7 @@ type Props = {
   stats: DriveStats;
   units: UnitSystem;
   fixes?: GeoFix[];
+  onOpenMap?: () => void;
 };
 
 function speedLabel(speedMps: number | undefined, units: UnitSystem): string {
@@ -54,14 +55,12 @@ function markerFor(
   };
 }
 
-export function DriveSummaryCard({
-  geometry,
-  stats,
-  units,
-  fixes = [],
-}: Props) {
+export function useDriveSpeedTrace(
+  fixes: GeoFix[],
+  units: UnitSystem,
+): SpeedTraceOverlay | null {
   const trace = useMemo(() => speedHeat(fixes), [fixes]);
-  const speedTrace = useMemo<SpeedTraceOverlay | null>(() => {
+  return useMemo<SpeedTraceOverlay | null>(() => {
     if (trace.segments.length === 0 && trace.highlights.length === 0) {
       return null;
     }
@@ -70,6 +69,17 @@ export function DriveSummaryCard({
       markers: trace.highlights.map((highlight) => markerFor(highlight, units)),
     };
   }, [trace, units]);
+}
+
+export function DriveStatGrid({
+  geometry,
+  stats,
+  units,
+}: {
+  geometry: RouteGeometry | null;
+  stats: DriveStats;
+  units: UnitSystem;
+}) {
   const movingAvg =
     stats.movingTimeS > 0 ? stats.distanceM / stats.movingTimeS : 0;
   const routeLengthM =
@@ -92,35 +102,62 @@ export function DriveSummaryCard({
     { label: 'Moving avg', value: speedLabel(movingAvg, units) },
   ];
   return (
+    <View style={styles.grid}>
+      {cells.map((cell) => (
+        <View key={cell.label} style={styles.cell}>
+          <Text style={styles.cellLabel}>{cell.label}</Text>
+          <Text style={styles.cellValue}>{cell.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function DriveSummaryCard({
+  geometry,
+  stats,
+  units,
+  fixes = [],
+  onOpenMap,
+}: Props) {
+  const speedTrace = useDriveSpeedTrace(fixes, units);
+  const start = geometry?.coords[0] ?? null;
+  const end = geometry
+    ? (geometry.coords[geometry.coords.length - 1] ?? null)
+    : null;
+  return (
     <View style={styles.wrap}>
       {geometry || speedTrace ? (
         <View style={styles.map}>
-          <RouteMap
-            start={geometry?.coords[0] ?? null}
-            end={
-              geometry
-                ? (geometry.coords[geometry.coords.length - 1] ?? null)
-                : null
-            }
-            geometry={geometry}
-            speedTrace={speedTrace}
-            interactivePins={false}
-            bottomInset={0}
-          />
-          {trace.segments.length > 0 ? <SpeedLegend /> : null}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <RouteMap
+              start={start}
+              end={end}
+              geometry={geometry}
+              heat={!speedTrace}
+              speedTrace={speedTrace}
+              interactivePins={false}
+              bottomInset={0}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open drive map"
+            accessibilityHint="Shows the route larger, with a legend for the colours and markers."
+            disabled={!onOpenMap}
+            onPress={onOpenMap}
+            style={[StyleSheet.absoluteFill, styles.openHit]}
+          >
+            <View style={styles.openChip}>
+              <Text style={styles.openLabel}>Open map</Text>
+            </View>
+          </Pressable>
         </View>
       ) : null}
       {fixes.length === 0 ? (
         <Text style={styles.note}>No GPS trace was saved for this drive.</Text>
       ) : null}
-      <View style={styles.grid}>
-        {cells.map((cell) => (
-          <View key={cell.label} style={styles.cell}>
-            <Text style={styles.cellLabel}>{cell.label}</Text>
-            <Text style={styles.cellValue}>{cell.value}</Text>
-          </View>
-        ))}
-      </View>
+      <DriveStatGrid geometry={geometry} stats={stats} units={units} />
       <Text style={styles.body}>Hairpins {stats.hairpinsHit}</Text>
       <Text style={styles.body}>
         Grades{' '}
@@ -135,6 +172,19 @@ export function DriveSummaryCard({
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
   map: { height: 320, borderRadius: 16, overflow: 'hidden' },
+  openHit: { padding: 10 },
+  openChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(11, 13, 16, 0.86)',
+    borderRadius: 999,
+    paddingHorizontal: space.sm,
+    paddingVertical: 6,
+  },
+  openLabel: {
+    color: colors.accent,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   cell: {
     flexGrow: 1,

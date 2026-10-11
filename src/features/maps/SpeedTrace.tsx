@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { SpeedSegment } from '@/core/coach';
 import type { LatLng } from '@/core/types';
-import { colors, space, type } from '@/ui/theme';
+import { colors, type } from '@/ui/theme';
 
 import { toLngLat } from './coords';
 
@@ -119,9 +119,18 @@ export function SpeedMarkers({ markers }: { markers: SpeedMapMarker[] }) {
   ));
 }
 
-export function SpeedLegend() {
+type LegendProps = {
+  /** Right-hand label. Pass the drive's top speed when it is known. */
+  fastLabel?: string;
+};
+
+export function SpeedLegend({ fastLabel = 'Fast' }: LegendProps) {
   return (
-    <View pointerEvents="none" style={styles.legend}>
+    <View
+      accessibilityRole="text"
+      accessibilityLabel={`Speed on this drive, slow to ${fastLabel}.`}
+      style={styles.legend}
+    >
       <Text style={styles.legendTitle}>Speed on this drive</Text>
       <View style={styles.scale}>
         <Text style={styles.legendEnd}>Slow</Text>
@@ -133,7 +142,9 @@ export function SpeedLegend() {
             />
           ))}
         </View>
-        <Text style={styles.legendEnd}>Fast</Text>
+        <Text style={styles.legendEnd} numberOfLines={1}>
+          {fastLabel}
+        </Text>
       </View>
     </View>
   );
@@ -168,27 +179,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   onPeak: { color: '#FFFFFF' },
-  legend: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: 'rgba(11, 13, 16, 0.86)',
-    borderRadius: 12,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
-    gap: 4,
-  },
+  legend: { gap: 4 },
   legendTitle: {
     color: colors.text,
-    fontSize: 11,
+    fontSize: type.caption,
     fontWeight: '700',
   },
   scale: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendEnd: {
     color: colors.muted,
-    fontSize: 10,
+    fontSize: type.caption,
     fontWeight: '700',
+    flexShrink: 1,
   },
-  swatches: { flexDirection: 'row', gap: 2 },
-  swatch: { width: 14, height: 8, borderRadius: 2 },
+  swatches: { flexDirection: 'row', gap: 3, flexShrink: 0 },
+  swatch: { width: 18, height: 10, borderRadius: 3 },
 });

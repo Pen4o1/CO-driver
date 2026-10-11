@@ -10,6 +10,7 @@ import {
 } from '@/core/coach';
 import { derivePaceNotes } from '@/core/pacenotes';
 import type { GeoFix, RouteGeometry } from '@/core/types';
+import { DriveMapView } from '@/features/coach/DriveMapView';
 import { DriveSummaryCard } from '@/features/coach/DriveSummaryCard';
 import {
   finishDrive,
@@ -41,6 +42,7 @@ export default function DriveSummaryScreen() {
   const [geometry, setGeometry] = useState<RouteGeometry | null>(null);
   const [stats, setStats] = useState<DriveStats>(EMPTY);
   const [fixes, setFixes] = useState<GeoFix[]>([]);
+  const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -85,6 +87,18 @@ export default function DriveSummaryScreen() {
 
   const routeId = typeof id === 'string' ? id : '';
 
+  if (mapOpen) {
+    return (
+      <DriveMapView
+        geometry={geometry}
+        stats={stats}
+        units={units}
+        fixes={fixes}
+        onClose={() => setMapOpen(false)}
+      />
+    );
+  }
+
   return (
     <View
       style={[
@@ -103,6 +117,7 @@ export default function DriveSummaryScreen() {
           stats={stats}
           units={units}
           fixes={fixes}
+          onOpenMap={() => setMapOpen(true)}
         />
       </ScrollView>
       <NavRow
