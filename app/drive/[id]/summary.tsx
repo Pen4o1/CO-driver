@@ -87,50 +87,52 @@ export default function DriveSummaryScreen() {
 
   const routeId = typeof id === 'string' ? id : '';
 
-  if (mapOpen) {
-    return (
-      <DriveMapView
-        geometry={geometry}
-        stats={stats}
-        units={units}
-        fixes={fixes}
-        onClose={() => setMapOpen(false)}
-      />
-    );
-  }
-
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingBottom: Math.max(insets.bottom, space.lg) },
-      ]}
-    >
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
+    <View style={styles.screen}>
+      <View
+        style={[
+          styles.container,
+          { paddingBottom: Math.max(insets.bottom, space.lg) },
+        ]}
       >
-        <Text style={styles.kicker}>Drive summary</Text>
-        <DriveSummaryCard
-          geometry={geometry}
-          stats={stats}
-          units={units}
-          fixes={fixes}
-          onOpenMap={() => setMapOpen(true)}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.kicker}>Drive summary</Text>
+          <DriveSummaryCard
+            geometry={geometry}
+            stats={stats}
+            units={units}
+            fixes={fixes}
+            onOpenMap={() => setMapOpen(true)}
+          />
+        </ScrollView>
+        <NavRow
+          onBack={() => router.replace(routeId ? `/route/${routeId}` : '/')}
+          backLabel="Route"
+          onForward={() => router.replace('/')}
+          forwardLabel="Home"
         />
-      </ScrollView>
-      <NavRow
-        onBack={() => router.replace(routeId ? `/route/${routeId}` : '/')}
-        backLabel="Route"
-        onForward={() => router.replace('/')}
-        forwardLabel="Home"
-      />
+      </View>
+      {mapOpen ? (
+        <View style={StyleSheet.absoluteFill}>
+          <DriveMapView
+            geometry={geometry}
+            stats={stats}
+            units={units}
+            fixes={fixes}
+            onClose={() => setMapOpen(false)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
   container: {
     flex: 1,
     backgroundColor: colors.bg,

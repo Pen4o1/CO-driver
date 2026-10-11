@@ -129,28 +129,24 @@ export function DriveSummaryCard({
     <View style={styles.wrap}>
       {geometry || speedTrace ? (
         <View style={styles.map}>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <RouteMap
-              start={start}
-              end={end}
-              geometry={geometry}
-              speedTrace={speedTrace}
-              interactivePins={false}
-              bottomInset={0}
-              preview
-            />
-          </View>
+          <RouteMap
+            start={start}
+            end={end}
+            geometry={geometry}
+            speedTrace={speedTrace}
+            interactivePins={false}
+            bottomInset={0}
+            onMapPress={onOpenMap}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open drive map"
             accessibilityHint="Shows the route larger, with a legend for the colours and markers."
             disabled={!onOpenMap}
             onPress={onOpenMap}
-            style={[StyleSheet.absoluteFill, styles.openHit]}
+            style={styles.openChip}
           >
-            <View style={styles.openChip}>
-              <Text style={styles.openLabel}>Open map</Text>
-            </View>
+            <Text style={styles.openLabel}>Open map</Text>
           </Pressable>
         </View>
       ) : null}
@@ -171,15 +167,11 @@ export function DriveSummaryCard({
 
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  map: {
-    height: 280,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-  },
-  openHit: { padding: 10 },
+  map: { height: 320, borderRadius: 16, overflow: 'hidden' },
   openChip: {
-    alignSelf: 'flex-start',
+    position: 'absolute',
+    top: 10,
+    left: 10,
     backgroundColor: 'rgba(11, 13, 16, 0.86)',
     borderRadius: 999,
     paddingHorizontal: space.sm,
