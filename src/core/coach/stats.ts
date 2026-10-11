@@ -33,6 +33,11 @@ export function nextMotion(
   return { maxSpeedMps, movingMs };
 }
 
+/** Highest GPS speed we are willing to call a top speed. */
+export function trustedFixSpeed(fix: GeoFix): number | null {
+  return trustedSpeed(fix);
+}
+
 function trustedSpeed(fix: GeoFix): number | null {
   if (fix.accuracyM > MAX_TRUSTED_ACCURACY_M) return null;
   if (fix.speedMps < MOVING_MIN_MPS || fix.speedMps > MAX_TRUSTED_SPEED_MPS) {
@@ -177,9 +182,7 @@ export function statsFromTrace(
   );
   const routeLengthM = input.routeLengthM ?? geometry?.lengthM;
   const distanceM =
-    routeLengthM && routeLengthM > 0
-      ? Math.min(routeLengthM, alongM)
-      : alongM;
+    routeLengthM && routeLengthM > 0 ? Math.min(routeLengthM, alongM) : alongM;
   const cornersByGrade = { ...EMPTY_GRADES };
   let hairpinsHit = 0;
   for (const note of input.notes ?? []) {

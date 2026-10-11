@@ -44,6 +44,14 @@ describe('speed heat', () => {
     }
   });
 
+  it('keeps a one-sample top speed the median would round down', () => {
+    const { highlights } = speedHeat(
+      northbound([27.22, 27.22, 27.5, 27.22, 27.22], 0.0003),
+    );
+    const peak = highlights.find((item) => item.kind === 'peak');
+    expect(peak?.speedMps).toBe(27.5);
+  });
+
   it('marks the sustained peak and ignores a GPS spike', () => {
     const { highlights } = speedHeat(
       northbound([10, 10, 200, 10, 28, 28], 0.0003),

@@ -1,6 +1,8 @@
 import { haversineM } from '@/core/geo/haversine';
 import type { GeoFix, LatLng } from '@/core/types';
 
+import { trustedFixSpeed } from './stats';
+
 /** Slow to fast. Colours live with the map layer and must stay this long. */
 export const SPEED_BAND_COUNT = 6;
 
@@ -46,7 +48,7 @@ export function speedHeat(fixes: GeoFix[]): SpeedHeat {
   const samples = smoothSamples(fixes);
   return {
     segments: segmentsFrom(samples),
-    highlights: highlightsFrom(samples),
+    highlights: highlightsFrom(samples, fixes),
   };
 }
 
@@ -150,18 +152,34 @@ function segmentsFrom(samples: Sample[]): SpeedSegment[] {
   return segments;
 }
 
-function highlightsFrom(samples: Sample[]): SpeedHighlight[] {
-  if (samples.length === 0) return [];
+function fastestRecorded(
+  fixes: GeoFix[],
+): { at: LatLng; speedMps: number } | null {
+  let best: { at: LatLng; speedMps: number } | null = null;
+  for (const fix of fixes) {
+    const speed = trustedFixSpeed(fix);
+    if (speed == null || speed < PEAK_MIN_MPS) continue;
+    if (!best || speed > best.speedMps) {
+      best = { at: { lat: fix.lat, lng: fix.lng }, speedMps: speed };
+    }
+  }
+  return best;
+}
+
+function highlightsFrom(samples: Sample[], fixes: GeoFix[]): SpeedHighlight[] {
+  const recorded = fastestRecorded(fixes);
   let peak = samples[0];
-  for (const sample of samples) {
-    if (sample.speed > peak.speed) peak = sample;
+  if (!recorded && samples.length > 0) {
+    for (const sample of samples) {
+      if (sample.speed > peak.speed) peak = sample;
+    }
   }
-  const highlights: SpeedHighlight[] = [];
-  if (peak.speed >= PEAK_MIN_MPS) {
-    highlights.push({ kind: 'peak', at: peak.at, speedMps: peak.speed });
-  }
+  const at = recorded?.at ?? peak?.at;
+  const speedMps = recorded?.speedMps ?? peak?.speed ?? 0;
+  if (!at || speedMps < PEAK_MIN_MPS) return [];
+  const highlights: SpeedHighlight[] = [{ kind: 'peak', at, speedMps }];
   const brake = hardestBrake(samples);
-  if (brake && haversineM(brake.at, peak.at) >= MARKER_SEPARATION_M) {
+  if (brake && haversineM(brake.at, at) >= MARKER_SEPARATION_M) {
     highlights.push(brake);
   }
   return highlights;
