@@ -1,5 +1,11 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -12,7 +18,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PinsStep } from '@/features/routing/builder/PinsStep';
-import { ResultsStep } from '@/features/routing/builder/ResultsStep';
+import {
+  ResultsDetails,
+  ResultsProvider,
+  ResultsSummary,
+} from '@/features/routing/builder/ResultsStep';
 import { StyleStep } from '@/features/routing/builder/StyleStep';
 import { runCandidateSearch } from '@/features/routing/runCandidateSearch';
 import { RouteMap } from '@/features/maps/RouteMap';
@@ -52,6 +62,8 @@ export default function NewRouteScreen() {
   const defaultProfileId = useSettings((s) => s.defaultProfileId);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [routesCollapsed, setRoutesCollapsed] = useState(false);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const leavingRef = useRef(false);
   const closedRef = useRef(false);
 
@@ -64,6 +76,15 @@ export default function NewRouteScreen() {
     if (editId || useRouteDraft.getState().editingId) return;
     setProfileId(defaultProfileId);
   }, [defaultProfileId, editId, setProfileId]);
+
+  const onSheetHeight = useCallback((next: number) => {
+    setSheetHeight((prev) => (prev === next ? prev : next));
+  }, []);
+
+  const goToStep = (next: 1 | 2 | 3) => {
+    if (next !== 3) setRoutesCollapsed(false);
+    setStep(next);
+  };
 
   useEffect(() => {
     if (!editId) return;
@@ -191,6 +212,11 @@ export default function NewRouteScreen() {
         geometry={candidate?.geometry ?? null}
         heat={step === 3}
         interactivePins={step !== 3}
+        bottomInset={
+          step === 3 && sheetHeight > 0
+            ? sheetHeight + Math.max(insets.bottom, space.sm)
+            : undefined
+        }
         onStartChange={(point) => setStart(point)}
         onEndChange={(point) => setEnd(point)}
         onMapPress={step === 1 ? placeOnMap : undefined}
@@ -200,16 +226,20 @@ export default function NewRouteScreen() {
         style={[styles.top, { paddingTop: insets.top + space.xs }]}
       >
         <View style={styles.steps}>
-          <Chip label="Pins" selected={step === 1} onPress={() => setStep(1)} />
+          <Chip
+            label="Pins"
+            selected={step === 1}
+            onPress={() => goToStep(1)}
+          />
           <Chip
             label="Style"
             selected={step === 2}
-            onPress={() => canContinuePins && setStep(2)}
+            onPress={() => canContinuePins && goToStep(2)}
           />
           <Chip
             label="Routes"
             selected={step === 3}
-            onPress={() => candidates.length > 0 && setStep(3)}
+            onPress={() => candidates.length > 0 && goToStep(3)}
           />
         </View>
       </View>
@@ -221,63 +251,72 @@ export default function NewRouteScreen() {
           { paddingBottom: Math.max(insets.bottom, space.sm) },
         ]}
       >
-        <Sheet
-          maxHeight={height * (step === 1 ? 0.72 : step === 3 ? 0.5 : 0.44)}
-          footer={
-            <>
-              {errorMessage ? (
-                <Text style={styles.error}>{errorMessage}</Text>
-              ) : null}
-              {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
-              {step > 1 ? (
-                <Button
-                  label={exitLabel}
-                  variant="ghost"
-                  onPress={() => leave(router)}
-                />
-              ) : null}
-              {step === 1 ? (
-                <NavRow
-                  onBack={() => leave(router)}
-                  backLabel={exitLabel}
-                  onForward={() => setStep(2)}
-                  forwardLabel="Style"
-                  forwardDisabled={!canContinuePins}
-                />
-              ) : null}
-              {step === 2 ? (
-                <NavRow
-                  onBack={() => setStep(1)}
-                  onForward={() => {
-                    void runCandidateSearch();
-                  }}
-                  forwardLabel={isRouting ? 'Generating…' : 'Find routes'}
-                  forwardDisabled={isRouting}
-                />
-              ) : null}
-              {step === 3 ? (
-                <NavRow
-                  onBack={() => setStep(2)}
-                  onForward={() => {
-                    void save();
-                  }}
-                  forwardLabel={
-                    saving
-                      ? 'Saving…'
-                      : editingId
-                        ? 'Save changes'
-                        : 'Save route'
-                  }
-                  forwardDisabled={!candidate || saving}
-                />
-              ) : null}
-            </>
-          }
-        >
-          {step === 1 ? <PinsStep /> : null}
-          {step === 2 ? <StyleStep /> : null}
-          {step === 3 ? <ResultsStep /> : null}
-        </Sheet>
+        <ResultsProvider active={step === 3}>
+          <Sheet
+            key={step}
+            maxHeight={height * (step === 1 ? 0.72 : step === 3 ? 0.68 : 0.44)}
+            peek={step === 3 ? <ResultsSummary /> : undefined}
+            collapsed={step === 3 && routesCollapsed}
+            onCollapsedChange={step === 3 ? setRoutesCollapsed : undefined}
+            onSettledHeight={step === 3 ? onSheetHeight : undefined}
+            footer={
+              <>
+                {errorMessage ? (
+                  <Text style={styles.error}>{errorMessage}</Text>
+                ) : null}
+                {saveError ? (
+                  <Text style={styles.error}>{saveError}</Text>
+                ) : null}
+                {step > 1 ? (
+                  <Button
+                    label={exitLabel}
+                    variant="ghost"
+                    onPress={() => leave(router)}
+                  />
+                ) : null}
+                {step === 1 ? (
+                  <NavRow
+                    onBack={() => leave(router)}
+                    backLabel={exitLabel}
+                    onForward={() => goToStep(2)}
+                    forwardLabel="Style"
+                    forwardDisabled={!canContinuePins}
+                  />
+                ) : null}
+                {step === 2 ? (
+                  <NavRow
+                    onBack={() => goToStep(1)}
+                    onForward={() => {
+                      void runCandidateSearch();
+                    }}
+                    forwardLabel={isRouting ? 'Generating…' : 'Find routes'}
+                    forwardDisabled={isRouting}
+                  />
+                ) : null}
+                {step === 3 ? (
+                  <NavRow
+                    onBack={() => goToStep(2)}
+                    onForward={() => {
+                      void save();
+                    }}
+                    forwardLabel={
+                      saving
+                        ? 'Saving…'
+                        : editingId
+                          ? 'Save changes'
+                          : 'Save route'
+                    }
+                    forwardDisabled={!candidate || saving}
+                  />
+                ) : null}
+              </>
+            }
+          >
+            {step === 1 ? <PinsStep /> : null}
+            {step === 2 ? <StyleStep /> : null}
+            {step === 3 ? <ResultsDetails /> : null}
+          </Sheet>
+        </ResultsProvider>
       </KeyboardAvoidingView>
     </View>
   );

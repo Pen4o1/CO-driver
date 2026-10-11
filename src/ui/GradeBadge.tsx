@@ -18,7 +18,7 @@ const RADIUS: Record<TurnGrade, number> = {
   6: 32,
 };
 
-const GRADE_NAME: Record<TurnGrade, string> = {
+export const GRADE_NAME: Record<TurnGrade, string> = {
   1: 'hairpin',
   2: 'very tight',
   3: 'tight',
