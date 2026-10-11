@@ -118,6 +118,7 @@ export function DriveMapView({
         heat={!showSpeed}
         speedTrace={speedTrace}
         interactivePins={false}
+        androidView="texture"
         bottomInset={sheetHeight > 0 ? sheetHeight : 200}
       />
       <Pressable

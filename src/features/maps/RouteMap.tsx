@@ -6,7 +6,7 @@ import {
   type MapRef,
   type PressEvent,
 } from '@maplibre/maplibre-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   InteractionManager,
   type NativeSyntheticEvent,
@@ -44,6 +44,11 @@ type Props = {
   interactivePins?: boolean;
   /** Height of a bottom overlay. Keeps the route and map credits above it. */
   bottomInset?: number;
+  /**
+   * TextureView composites inside scroll views and overlays. SurfaceView does
+   * not, and the first open of those screens stays blank.
+   */
+  androidView?: 'surface' | 'texture';
   onStartChange?: (next: LatLng) => void;
   onEndChange?: (next: LatLng) => void;
   onMapPress?: (point: LatLng) => void;
@@ -57,12 +62,16 @@ export function RouteMap({
   speedTrace = null,
   interactivePins = true,
   bottomInset,
+  androidView = 'surface',
   onStartChange,
   onEndChange,
   onMapPress,
 }: Props) {
   const cameraRef = useRef<CameraRef>(null);
   const mapRef = useRef<MapRef>(null);
+  const styleLoaded = useRef(false);
+  const framed = useRef(false);
+  const retryFrame = useRef(0);
   const showSpeed = (speedTrace?.segments.length ?? 0) > 0;
   const [heatFor, setHeatFor] = useState<{
     geometry: RouteGeometry;
@@ -86,20 +95,52 @@ export function RouteMap({
     };
   }, [heat, showSpeed, geometry]);
 
-  useEffect(() => {
+  const fitRoute = useCallback(() => {
+    const camera = cameraRef.current;
+    if (!camera) return false;
     const traceCoords =
       speedTrace?.segments.flatMap((segment) => segment.coords) ?? [];
     const bbox =
       traceCoords.length >= 2 ? boundingBox(traceCoords) : geometry?.bbox;
-    if (!bbox) return;
+    if (!bbox) return true;
     const bottom = bottomInset == null ? 300 : bottomInset + 16;
     const top = showSpeed ? 72 : 88;
-    cameraRef.current?.fitBounds(bbox, {
-      padding: { top, right: 40, bottom, left: 40 },
-      duration: 600,
-      easing: 'ease',
-    });
-  }, [geometry, speedTrace, showSpeed, bottomInset]);
+    try {
+      camera.fitBounds(bbox, {
+        padding: { top, right: 40, bottom, left: 40 },
+        duration: framed.current ? 600 : 0,
+        easing: 'ease',
+      });
+      framed.current = true;
+      return true;
+    } catch {
+      return false;
+    }
+  }, [bottomInset, geometry, showSpeed, speedTrace]);
+
+  // fitBounds before the style loads is ignored. A mount-time effect therefore
+  // leaves the first open on the default zoom; the next open works only
+  // because the style is already cached and a later update lands in time.
+  const onMapReady = useCallback(() => {
+    styleLoaded.current = true;
+    if (fitRoute()) return;
+    let attempts = 0;
+    const retry = () => {
+      if (fitRoute()) return;
+      attempts += 1;
+      if (attempts < 8) retryFrame.current = requestAnimationFrame(retry);
+    };
+    retryFrame.current = requestAnimationFrame(retry);
+  }, [fitRoute]);
+
+  useEffect(() => {
+    if (!styleLoaded.current) return;
+    fitRoute();
+  }, [fitRoute]);
+
+  useEffect(() => {
+    return () => cancelAnimationFrame(retryFrame.current);
+  }, []);
 
   const handlePress = (event: NativeSyntheticEvent<PressEvent>) => {
     if (!onMapPress) {
@@ -111,8 +152,10 @@ export function RouteMap({
   return (
     <Map
       ref={mapRef}
+      androidView={androidView}
       mapStyle={OPENFREEMAP_STYLE_URL}
       style={styles.map}
+      onDidFinishLoadingMap={onMapReady}
       compass
       compassPosition={{ top: 48, right: 8 }}
       attributionPosition={

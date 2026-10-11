@@ -1,5 +1,12 @@
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  InteractionManager,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import {
   speedHeat,
@@ -24,6 +31,8 @@ type Props = {
   units: UnitSystem;
   fixes?: GeoFix[];
   onOpenMap?: () => void;
+  /** Hide the preview while the full-screen map is open. Two maps at once stay blank. */
+  showMap?: boolean;
 };
 
 function speedLabel(speedMps: number | undefined, units: UnitSystem): string {
@@ -119,8 +128,29 @@ export function DriveSummaryCard({
   units,
   fixes = [],
   onOpenMap,
+  showMap = true,
 }: Props) {
   const speedTrace = useDriveSpeedTrace(fixes, units);
+  const [boxReady, setBoxReady] = useState(false);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const task = InteractionManager.runAfterInteractions(() => {
+      if (alive) setSettled(true);
+    });
+    const backup = setTimeout(() => {
+      if (alive) setSettled(true);
+    }, 400);
+    return () => {
+      alive = false;
+      task.cancel();
+      clearTimeout(backup);
+    };
+  }, []);
+  const onMapBox = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) setBoxReady(true);
+  };
   const start = geometry?.coords[0] ?? null;
   const end = geometry
     ? (geometry.coords[geometry.coords.length - 1] ?? null)
@@ -128,16 +158,19 @@ export function DriveSummaryCard({
   return (
     <View style={styles.wrap}>
       {geometry || speedTrace ? (
-        <View style={styles.map}>
-          <RouteMap
-            start={start}
-            end={end}
-            geometry={geometry}
-            speedTrace={speedTrace}
-            interactivePins={false}
-            bottomInset={0}
-            onMapPress={onOpenMap}
-          />
+        <View collapsable={false} onLayout={onMapBox} style={styles.map}>
+          {showMap && boxReady && settled ? (
+            <RouteMap
+              start={start}
+              end={end}
+              geometry={geometry}
+              speedTrace={speedTrace}
+              interactivePins={false}
+              bottomInset={0}
+              androidView="texture"
+              onMapPress={onOpenMap}
+            />
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open drive map"

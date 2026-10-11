@@ -99,6 +99,7 @@ export default function DriveSummaryScreen() {
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          removeClippedSubviews={false}
         >
           <Text style={styles.kicker}>Drive summary</Text>
           <DriveSummaryCard
@@ -106,6 +107,7 @@ export default function DriveSummaryScreen() {
             stats={stats}
             units={units}
             fixes={fixes}
+            showMap={!mapOpen}
             onOpenMap={() => setMapOpen(true)}
           />
         </ScrollView>
