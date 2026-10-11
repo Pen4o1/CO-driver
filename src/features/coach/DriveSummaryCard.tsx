@@ -134,10 +134,10 @@ export function DriveSummaryCard({
               start={start}
               end={end}
               geometry={geometry}
-              heat={!speedTrace}
               speedTrace={speedTrace}
               interactivePins={false}
               bottomInset={0}
+              preview
             />
           </View>
           <Pressable
@@ -171,7 +171,12 @@ export function DriveSummaryCard({
 
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  map: { height: 320, borderRadius: 16, overflow: 'hidden' },
+  map: {
+    height: 280,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
   openHit: { padding: 10 },
   openChip: {
     alignSelf: 'flex-start',

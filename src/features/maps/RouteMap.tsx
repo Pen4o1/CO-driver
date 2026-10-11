@@ -44,6 +44,8 @@ type Props = {
   interactivePins?: boolean;
   /** Height of a bottom overlay. Keeps the route and map credits above it. */
   bottomInset?: number;
+  /** Small static preview. Skips terrain tiles and the compass. */
+  preview?: boolean;
   onStartChange?: (next: LatLng) => void;
   onEndChange?: (next: LatLng) => void;
   onMapPress?: (point: LatLng) => void;
@@ -57,6 +59,7 @@ export function RouteMap({
   speedTrace = null,
   interactivePins = true,
   bottomInset,
+  preview = false,
   onStartChange,
   onEndChange,
   onMapPress,
@@ -92,14 +95,15 @@ export function RouteMap({
     const bbox =
       traceCoords.length >= 2 ? boundingBox(traceCoords) : geometry?.bbox;
     if (!bbox) return;
-    const bottom = bottomInset == null ? 300 : bottomInset + 16;
-    const top = showSpeed ? 72 : 88;
+    const bottom = preview ? 28 : bottomInset == null ? 300 : bottomInset + 16;
+    const top = preview ? 36 : showSpeed ? 72 : 88;
+    const side = preview ? 24 : 40;
     cameraRef.current?.fitBounds(bbox, {
-      padding: { top, right: 40, bottom, left: 40 },
-      duration: 600,
+      padding: { top, right: side, bottom, left: side },
+      duration: preview ? 0 : 600,
       easing: 'ease',
     });
-  }, [geometry, speedTrace, showSpeed, bottomInset]);
+  }, [geometry, speedTrace, showSpeed, bottomInset, preview]);
 
   const handlePress = (event: NativeSyntheticEvent<PressEvent>) => {
     if (!onMapPress) {
@@ -113,7 +117,7 @@ export function RouteMap({
       ref={mapRef}
       mapStyle={OPENFREEMAP_STYLE_URL}
       style={styles.map}
-      compass
+      compass={!preview}
       compassPosition={{ top: 48, right: 8 }}
       attributionPosition={
         bottomInset == null
@@ -132,13 +136,15 @@ export function RouteMap({
           zoom: 12,
         }}
       />
-      <RasterDEMSource
-        id="aws-terrarium"
-        tiles={[TERRARIUM_TILE_URL]}
-        tileSize={256}
-        maxzoom={15}
-        encoding="terrarium"
-      />
+      {preview ? null : (
+        <RasterDEMSource
+          id="aws-terrarium"
+          tiles={[TERRARIUM_TILE_URL]}
+          tileSize={256}
+          maxzoom={15}
+          encoding="terrarium"
+        />
+      )}
       {showSpeed && speedTrace ? (
         <SpeedHeatLine segments={speedTrace.segments} />
       ) : segments.length > 0 ? (

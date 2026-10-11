@@ -70,6 +70,15 @@ function runSettle(
   setSettling: (value: boolean) => void,
   setPullingUp: (value: boolean) => void,
 ) {
+  if (!collapse && box.expandedHeight <= 0) {
+    box.dragging = false;
+    box.settling = false;
+    setDragging(false);
+    setSettling(false);
+    setPullingUp(false);
+    if (box.collapsed) box.onChange?.(false);
+    return;
+  }
   const target = collapse ? box.collapsedHeight : box.expandedHeight;
   if (target <= 0) return;
   box.dragging = false;

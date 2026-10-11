@@ -71,7 +71,7 @@ export function DriveMapView({
   const { height } = useWindowDimensions();
   const speedTrace = useDriveSpeedTrace(fixes, units);
   const showSpeed = (speedTrace?.segments.length ?? 0) > 0;
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(0);
   const start = geometry?.coords[0] ?? null;
   const end = geometry
@@ -131,7 +131,7 @@ export function DriveMapView({
       </Pressable>
       <View style={styles.sheetHost}>
         <Sheet
-          maxHeight={Math.round(height * 0.62)}
+          maxHeight={Math.round(height * 0.72)}
           paddingBottom={Math.max(insets.bottom, space.md)}
           peek={peek}
           collapsed={collapsed}
@@ -178,6 +178,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   close: {
     position: 'absolute',
+    zIndex: 3,
+    elevation: 12,
     left: space.md,
     width: 44,
     height: 44,
@@ -195,6 +197,8 @@ const styles = StyleSheet.create({
   },
   sheetHost: {
     position: 'absolute',
+    zIndex: 2,
+    elevation: 8,
     left: 0,
     right: 0,
     bottom: 0,
