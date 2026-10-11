@@ -21,6 +21,13 @@ type Props = {
   peek?: ReactNode;
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** Handle label that expands the sheet. */
+  expandLabel?: string;
+  /** Handle label that drops the sheet so the map shows. */
+  collapseLabel?: string;
+  dragHint?: string;
+  /** Replaces the sheet’s bottom padding. Use the safe-area inset. */
+  paddingBottom?: number;
   /** Sheet height after a drag settles, so the map can clear the overlay. */
   onSettledHeight?: (height: number) => void;
 };
@@ -37,8 +44,6 @@ type Mirror = {
 };
 
 const HANDLE_MARGIN = 4;
-/** Border, handle margin, gap under the handle, and bottom padding. */
-const FRAME = 2 + HANDLE_MARGIN + space.sm + space.sm;
 const FOOTER_BLOCK = 120;
 
 const SPRING = {
@@ -48,8 +53,13 @@ const SPRING = {
   overshootClamping: true,
 } as const;
 
-function collapsedSheetHeight(handleHeight: number, peekHeight: number) {
-  return handleHeight + peekHeight + FRAME;
+/** Border, handle margin, gap under the handle, and bottom padding. */
+function collapsedSheetHeight(
+  handleHeight: number,
+  peekHeight: number,
+  bottomPad: number,
+) {
+  return handleHeight + peekHeight + 2 + HANDLE_MARGIN + space.sm + bottomPad;
 }
 
 function runSettle(
@@ -104,6 +114,10 @@ export function Sheet({
   collapsed = false,
   onCollapsedChange,
   onSettledHeight,
+  expandLabel = 'Routes',
+  collapseLabel = 'Map',
+  dragHint = 'Drag down to inspect the route on the map. Drag up to bring the list back.',
+  paddingBottom,
 }: Props) {
   const collapsible = peek != null && onCollapsedChange != null;
   const [handleHeight, setHandleHeight] = useState(0);
@@ -121,9 +135,10 @@ export function Sheet({
     lastSettled: 0,
   });
 
+  const bottomPad = paddingBottom ?? space.sm;
   const collapsedHeight =
     collapsible && handleHeight > 0 && peekHeight > 0
-      ? collapsedSheetHeight(handleHeight, peekHeight)
+      ? collapsedSheetHeight(handleHeight, peekHeight, bottomPad)
       : 0;
 
   const scrollMax =
@@ -248,6 +263,7 @@ export function Sheet({
       onLayout={onSheetLayout}
       style={[
         styles.sheet,
+        paddingBottom == null ? null : { paddingBottom },
         heightLocked ? { height: heightAnim } : { maxHeight },
         collapsible ? styles.clip : null,
       ]}
@@ -256,8 +272,12 @@ export function Sheet({
         <View
           accessible
           accessibilityRole="button"
-          accessibilityLabel={collapsed ? 'Show routes' : 'Show the map'}
-          accessibilityHint="Drag down to inspect the route on the map. Drag up to bring the list back."
+          accessibilityLabel={
+            collapsed
+              ? `Show ${expandLabel.toLowerCase()}`
+              : `Show the ${collapseLabel.toLowerCase()}`
+          }
+          accessibilityHint={dragHint}
           accessibilityState={{ expanded: !collapsed }}
           onAccessibilityTap={openRoutes}
           onLayout={(event) => {
@@ -269,7 +289,7 @@ export function Sheet({
         >
           <View style={styles.handle} />
           <Text accessible={false} style={styles.handleAction}>
-            {collapsed ? 'Routes' : 'Map'}
+            {collapsed ? expandLabel : collapseLabel}
           </Text>
         </View>
       ) : (

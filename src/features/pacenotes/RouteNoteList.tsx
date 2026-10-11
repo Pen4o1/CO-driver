@@ -10,7 +10,8 @@ type Props = {
   notes: PaceNote[];
   units: UnitSystem;
   playingId: string | null;
-  height: number;
+  /** Fixed list height. Omit when a parent sheet scrolls the rows. */
+  height?: number;
   onPlay: (note: PaceNote) => void;
 };
 
@@ -23,8 +24,23 @@ export function RouteNoteList({
 }: Props) {
   if (notes.length === 0) {
     return (
-      <View style={[styles.empty, { height }]}>
+      <View style={[styles.empty, height == null ? null : { height }]}>
         <Text style={styles.emptyText}>No calls at this card.</Text>
+      </View>
+    );
+  }
+  if (height == null) {
+    return (
+      <View style={styles.list}>
+        {notes.map((note) => (
+          <NoteRow
+            key={note.id}
+            note={note}
+            units={units}
+            playing={playingId === note.id}
+            onPlay={onPlay}
+          />
+        ))}
       </View>
     );
   }

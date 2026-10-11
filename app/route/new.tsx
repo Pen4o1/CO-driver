@@ -29,7 +29,6 @@ import { RouteMap } from '@/features/maps/RouteMap';
 import { getRoute, saveRoute, updateRoute } from '@/features/storage';
 import { draftIsDirty, useRouteDraft } from '@/state/routeDraft';
 import { useSettings } from '@/state/settings';
-import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { HeaderBack, leave, NavRow } from '@/ui/navigation';
 import { Sheet } from '@/ui/Sheet';
@@ -147,7 +146,7 @@ export default function NewRouteScreen() {
       title: editId ? 'Edit route' : 'New route',
       headerLeft: () => (
         <HeaderBack
-          accessibilityLabel={editId ? 'Cancel editing' : 'Back to home'}
+          accessibilityLabel={editId ? 'Cancel editing' : 'Back'}
           onPress={() => leave(router)}
         />
       ),
@@ -187,8 +186,6 @@ export default function NewRouteScreen() {
     }
   };
 
-  const exitLabel = editId ? 'Cancel' : 'Home';
-
   if (Platform.OS === 'web') {
     return (
       <View style={styles.fallback}>
@@ -196,7 +193,10 @@ export default function NewRouteScreen() {
           MapLibre needs the iOS or Android dev client. Expo Go and web are not
           supported. See MAP_SETUP.md.
         </Text>
-        <NavRow onBack={() => leave(router)} backLabel={exitLabel} />
+        <NavRow
+          onBack={() => leave(router)}
+          backLabel={editId ? 'Cancel' : 'Back'}
+        />
       </View>
     );
   }
@@ -267,17 +267,8 @@ export default function NewRouteScreen() {
                 {saveError ? (
                   <Text style={styles.error}>{saveError}</Text>
                 ) : null}
-                {step > 1 ? (
-                  <Button
-                    label={exitLabel}
-                    variant="ghost"
-                    onPress={() => leave(router)}
-                  />
-                ) : null}
                 {step === 1 ? (
                   <NavRow
-                    onBack={() => leave(router)}
-                    backLabel={exitLabel}
                     onForward={() => goToStep(2)}
                     forwardLabel="Style"
                     forwardDisabled={!canContinuePins}
