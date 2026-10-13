@@ -27,9 +27,18 @@ export {
   engineFrom,
   pauseEngine,
   replaceRoute,
+  resumeEngine,
   seekEngine,
+  snapshotOutput,
   updateEngine,
 } from './engine';
+export type { DriveResumeSeed } from './engine';
+export {
+  resumeBlockReason,
+  resumeDistanceM,
+  resumeUnavailableCopy,
+} from './resume';
+export type { ResumeBlockReason } from './resume';
 export { syntheticFix, advanceCursor, routeCruiseSpeedMps } from './simulate';
 export { mulberry32 } from './rng';
 export type { Rng } from './rng';

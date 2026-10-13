@@ -5,9 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   isBlankDriveStats,
+  resumeBlockReason,
+  resumeDistanceM,
+  resumeUnavailableCopy,
   statsFromTrace,
   type DriveStats,
 } from '@/core/coach';
+import { formatDistanceKm } from '@/core/units';
 import { derivePaceNotes } from '@/core/pacenotes';
 import type { GeoFix, RouteGeometry } from '@/core/types';
 import { DriveMapView } from '@/features/coach/DriveMapView';
@@ -19,6 +23,7 @@ import {
   listDriveFixes,
 } from '@/features/storage';
 import { useSettings } from '@/state/settings';
+import { Button } from '@/ui/Button';
 import { NavRow } from '@/ui/navigation';
 import { colors, space, type } from '@/ui/theme';
 
@@ -42,6 +47,11 @@ export default function DriveSummaryScreen() {
   const [geometry, setGeometry] = useState<RouteGeometry | null>(null);
   const [stats, setStats] = useState<DriveStats>(EMPTY);
   const [fixes, setFixes] = useState<GeoFix[]>([]);
+  const [saved, setSaved] = useState<{
+    distanceM: number;
+    durationS: number;
+    recordedLengthM: number | null;
+  } | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
@@ -77,6 +87,14 @@ export default function DriveSummaryScreen() {
         }
         if (cancelled) return;
         if (stats) setStats(stats);
+        if (drive) {
+          setSaved({
+            distanceM: stats?.distanceM ?? drive.distanceM,
+            durationS: stats?.durationS ?? drive.durationS,
+            recordedLengthM:
+              stats?.routeLengthM ?? drive.stats?.routeLengthM ?? null,
+          });
+        }
         setFixes(trace);
       }
     })();
@@ -86,6 +104,24 @@ export default function DriveSummaryScreen() {
   }, [id, driveId]);
 
   const routeId = typeof id === 'string' ? id : '';
+  const savedDriveId = typeof driveId === 'string' ? driveId : '';
+  const routeLengthM = geometry?.lengthM ?? null;
+  const distanceM =
+    saved && geometry
+      ? resumeDistanceM(saved.distanceM, fixes, geometry)
+      : (saved?.distanceM ?? 0);
+  const block = saved
+    ? resumeBlockReason({
+        distanceM,
+        durationS: saved.durationS,
+        routeLengthM,
+        recordedLengthM: saved.recordedLengthM,
+      })
+    : null;
+  const canResume = saved != null && block == null && savedDriveId.length > 0;
+  const unavailable = block ? resumeUnavailableCopy(block) : null;
+  const leftM =
+    routeLengthM == null ? 0 : Math.max(0, routeLengthM - distanceM);
 
   return (
     <View style={styles.screen}>
@@ -101,7 +137,9 @@ export default function DriveSummaryScreen() {
           showsVerticalScrollIndicator={false}
           removeClippedSubviews={false}
         >
-          <Text style={styles.kicker}>Drive summary</Text>
+          <Text style={styles.kicker}>
+            {canResume ? 'Drive stopped' : 'Drive summary'}
+          </Text>
           <DriveSummaryCard
             geometry={geometry}
             stats={stats}
@@ -111,6 +149,20 @@ export default function DriveSummaryScreen() {
             onOpenMap={() => setMapOpen(true)}
           />
         </ScrollView>
+        {canResume ? (
+          <View style={styles.resume}>
+            <Text style={styles.hint}>
+              {formatDistanceKm(leftM, units)} left. Pick up where you stopped.
+            </Text>
+            <Button
+              label="Resume drive"
+              onPress={() =>
+                router.replace(`/drive/${routeId}?resume=${savedDriveId}`)
+              }
+            />
+          </View>
+        ) : null}
+        {unavailable ? <Text style={styles.note}>{unavailable}</Text> : null}
         <NavRow
           onBack={() => router.replace(routeId ? `/route/${routeId}` : '/')}
           backLabel="Route"
@@ -145,4 +197,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { gap: space.md, paddingBottom: space.md },
   kicker: { color: colors.muted, fontSize: type.caption, fontWeight: '700' },
+  resume: { gap: space.sm },
+  hint: { color: colors.text, fontSize: type.body, fontWeight: '700' },
+  note: { color: colors.muted, fontSize: type.caption },
 });

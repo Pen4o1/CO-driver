@@ -31,6 +31,9 @@ export const OFF_ROUTE_HOLD_MS = 5000;
 export const LOOKAHEAD_S = 8;
 export const FINISH_WINDOW_M = 15;
 
+/** A resume may snap to the route when the car is still this close to the line. */
+export const RESUME_SNAP_M = 80;
+
 export const SIM_NOISE_M = 5;
 export const SIM_TICK_S = 1;
 

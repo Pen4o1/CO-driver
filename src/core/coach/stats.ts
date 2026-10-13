@@ -76,7 +76,11 @@ export function stoppedTimeS(durationS: number, movingTimeS: number): number {
 export function driveStats(state: EngineState, endedAtMs: number): DriveStats {
   const startedAt =
     state.callLog[0]?.atMs ?? state.lastFix?.timestampMs ?? endedAtMs;
-  const durationS = Math.max(0, (endedAtMs - startedAt) / 1000);
+  const segmentS =
+    state.segmentStartedAtMs == null
+      ? Math.max(0, (endedAtMs - startedAt) / 1000)
+      : Math.max(0, (endedAtMs - state.segmentStartedAtMs) / 1000);
+  const durationS = state.carriedDurationS + segmentS;
   const distanceM = Math.min(state.geometry.lengthM, state.distanceAlongM);
   const movingTimeS = state.movingMs / 1000;
   const cornersByGrade = { ...EMPTY_GRADES };

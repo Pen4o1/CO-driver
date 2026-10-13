@@ -38,6 +38,12 @@ export async function appendDriveFix(
   );
 }
 
+/** Open a finished row again so the same drive can keep recording. */
+export async function reopenDrive(id: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE drives SET ended_at = NULL WHERE id = ?', [id]);
+}
+
 export async function finishDrive(input: {
   id: string;
   endedAt: number;

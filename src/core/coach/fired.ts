@@ -13,6 +13,27 @@ export function isFired(
   return fired[firedKey(noteId, kind)] !== undefined;
 }
 
+/** Mark notes already left behind so a resume does not call them again. */
+export function suppressPassedNotes(
+  notes: readonly { id: string; type: string; exitDistance: number }[],
+  distanceAlongM: number,
+  atMs: number,
+): Record<string, FiredRecord> {
+  const fired: Record<string, FiredRecord> = {};
+  for (const note of notes) {
+    if (note.type === 'start' || note.exitDistance > distanceAlongM) continue;
+    for (const kind of ['primary', 'confirm'] as const) {
+      fired[firedKey(note.id, kind)] = {
+        noteId: note.id,
+        kind,
+        atDistanceM: note.exitDistance,
+        atMs,
+      };
+    }
+  }
+  return fired;
+}
+
 export function withFired(
   fired: Readonly<Record<string, FiredRecord>>,
   record: FiredRecord,

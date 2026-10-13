@@ -86,6 +86,15 @@ export type EngineState = EngineConfig & {
   maxSpeedMps: number;
   /** Time spent moving, from GPS samples. */
   movingMs: number;
+  /** Duration already saved before this segment. The gap before resume is not included. */
+  carriedDurationS: number;
+  /** Wall clock when the current segment started. Null on a drive that has not resumed. */
+  segmentStartedAtMs: number | null;
+  /**
+   * The next GPS fix settles position after a resume and does not speak.
+   * A long gap must not replay corners or count as time on the road.
+   */
+  relocating: boolean;
 };
 
 export type DriveStats = {

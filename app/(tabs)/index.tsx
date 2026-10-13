@@ -320,6 +320,9 @@ export default function HomeScreen() {
                   `/drive/${drive.routeId}/summary?driveId=${drive.id}`,
                 )
               }
+              onResume={() =>
+                router.push(`/drive/${drive.routeId}?resume=${drive.id}`)
+              }
             />
           ))
         )}
@@ -411,6 +414,10 @@ export default function HomeScreen() {
                   router.push(
                     `/drive/${drive.routeId}/summary?driveId=${drive.id}`,
                   );
+                }}
+                onResume={() => {
+                  setBrowser(null);
+                  router.push(`/drive/${drive.routeId}?resume=${drive.id}`);
                 }}
               />
             ))

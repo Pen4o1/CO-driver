@@ -7,7 +7,10 @@ import {
   engineFrom,
   pauseEngine,
   replaceRoute,
+  resumeEngine,
+  snapshotOutput,
   updateEngine,
+  type DriveResumeSeed,
   type EngineOutput,
   type EngineState,
   type TimingSettings,
@@ -19,7 +22,12 @@ import type {
   PaceNote,
   RouteGeometry,
 } from '@/core/types';
-import { appendDriveFix, createDrive, finishDrive } from '@/features/storage';
+import {
+  appendDriveFix,
+  createDrive,
+  finishDrive,
+  reopenDrive,
+} from '@/features/storage';
 import { attachVoiceInterruptions } from '@/features/voice';
 import type { PreparedClip } from '@/features/voice/prepareRoute';
 import { findRoutePack } from '@/features/maps/offlinePacks';
@@ -52,6 +60,10 @@ import {
 } from './voiceBridge';
 
 const AWAKE_TAG = 'apex-drive';
+
+export type ResumeDriveStart = Omit<DriveResumeSeed, 'resumedAtMs'> & {
+  driveId: string;
+};
 
 export type UseCoDriverInput = {
   routeId: string;
@@ -184,55 +196,63 @@ export function useCoDriver(input: UseCoDriverInput) {
     [announce, announceOffline],
   );
 
-  const start = useCallback(async () => {
-    const ticket = epochRef.current + 1;
-    epochRef.current = ticket;
-    setError(null);
-    const cfg = inputRef.current;
-    engineRef.current = engineFrom(
-      cfg.geometry,
-      cfg.notes,
-      cfg.filter,
-      cfg.timing,
-    );
-    const voice = createDriveVoice({
-      clips: cfg.clips,
-      voiceId: cfg.voiceId,
-      volume: cfg.volume,
-    });
-    voiceRef.current = voice;
-    const detach = attachVoiceInterruptions(voice);
-    const id = await createDrive(cfg.routeId, Date.now());
-    if (ticket !== epochRef.current) return;
-    driveIdRef.current = id;
-    setDriveId(id);
-    setRunning(true);
-    useSession.getState().setStatus('driving');
-    if (useSettings.getState().keepScreenOn) {
-      void activateKeepAwakeAsync(AWAKE_TAG);
-    }
-    if (Platform.OS === 'web') {
-      unsubRef.current = detach;
-      return;
-    }
-    const perms = await requestDrivePermissions();
-    if (!perms.foreground) {
-      setError('Location permission is required to drive.');
-      unsubRef.current = detach;
-      return;
-    }
-    setLocationTaskListener(pushFix);
-    const sub = await watchForeground((loc) =>
-      pushFix(geoFixFromLocation(loc)),
-    );
-    if (perms.background) {
-      await startBackgroundUpdates();
-    }
-    unsubRef.current = () => {
-      detach();
-      sub.remove();
-    };
-  }, [pushFix]);
+  const start = useCallback(
+    async (resume?: ResumeDriveStart) => {
+      const ticket = epochRef.current + 1;
+      epochRef.current = ticket;
+      setError(null);
+      const cfg = inputRef.current;
+      const fresh = engineFrom(cfg.geometry, cfg.notes, cfg.filter, cfg.timing);
+      engineRef.current = resume
+        ? resumeEngine(fresh, { ...resume, resumedAtMs: Date.now() })
+        : fresh;
+      if (engineRef.current) {
+        setOutput(snapshotOutput(engineRef.current));
+      }
+      const voice = createDriveVoice({
+        clips: cfg.clips,
+        voiceId: cfg.voiceId,
+        volume: cfg.volume,
+      });
+      voiceRef.current = voice;
+      const detach = attachVoiceInterruptions(voice);
+      const id = resume
+        ? resume.driveId
+        : await createDrive(cfg.routeId, Date.now());
+      if (ticket !== epochRef.current) return;
+      driveIdRef.current = id;
+      setDriveId(id);
+      if (resume) await reopenDrive(id);
+      if (ticket !== epochRef.current) return;
+      setRunning(true);
+      useSession.getState().setStatus('driving');
+      if (useSettings.getState().keepScreenOn) {
+        void activateKeepAwakeAsync(AWAKE_TAG);
+      }
+      if (Platform.OS === 'web') {
+        unsubRef.current = detach;
+        return;
+      }
+      const perms = await requestDrivePermissions();
+      if (!perms.foreground) {
+        setError('Location permission is required to drive.');
+        unsubRef.current = detach;
+        return;
+      }
+      setLocationTaskListener(pushFix);
+      const sub = await watchForeground((loc) =>
+        pushFix(geoFixFromLocation(loc)),
+      );
+      if (perms.background) {
+        await startBackgroundUpdates();
+      }
+      unsubRef.current = () => {
+        detach();
+        sub.remove();
+      };
+    },
+    [pushFix],
+  );
 
   const stop = useCallback(async () => {
     epochRef.current += 1;

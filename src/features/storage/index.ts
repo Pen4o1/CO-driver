@@ -30,6 +30,7 @@ export {
   deleteDrive,
   finishDrive,
   getDrive,
+  reopenDrive,
   listDriveFixes,
   listDriveHistory,
   listDrives,
