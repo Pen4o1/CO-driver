@@ -13,9 +13,10 @@ import {
 } from '@/core/coach';
 import { formatDistanceKm } from '@/core/units';
 import { derivePaceNotes } from '@/core/pacenotes';
-import type { GeoFix, RouteGeometry } from '@/core/types';
+import type { GeoFix, LatLng, RouteGeometry, RouteStyle } from '@/core/types';
 import { DriveMapView } from '@/features/coach/DriveMapView';
 import { DriveSummaryCard } from '@/features/coach/DriveSummaryCard';
+import { SetFinishHere } from '@/features/coach/SetFinishHere';
 import {
   finishDrive,
   getDrive,
@@ -53,13 +54,30 @@ export default function DriveSummaryScreen() {
     recordedLengthM: number | null;
   } | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [pins, setPins] = useState<{
+    profileId: RouteStyle;
+    start: LatLng;
+    end: LatLng;
+  } | null>(null);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
     void (async () => {
       const route = await getRoute(id);
-      if (!cancelled && route) setGeometry(route.candidate.geometry);
+      if (!cancelled && route) {
+        const coords = route.candidate.geometry.coords;
+        const start = coords[0];
+        const end = coords[coords.length - 1];
+        setGeometry(route.candidate.geometry);
+        if (start && end) {
+          setPins({
+            profileId: route.candidate.profileId,
+            start,
+            end,
+          });
+        }
+      }
       if (driveId) {
         const [drive, trace] = await Promise.all([
           getDrive(driveId),
@@ -149,6 +167,21 @@ export default function DriveSummaryScreen() {
             onOpenMap={() => setMapOpen(true)}
           />
         </ScrollView>
+        {pins ? (
+          <SetFinishHere
+            routeId={routeId}
+            profileId={pins.profileId}
+            start={pins.start}
+            end={pins.end}
+            fixes={fixes}
+            onUpdated={(next) => {
+              setGeometry(next);
+              const end = next.coords[next.coords.length - 1];
+              if (!end) return;
+              setPins((prev) => (prev ? { ...prev, end } : prev));
+            }}
+          />
+        ) : null}
         {canResume ? (
           <View style={styles.resume}>
             <Text style={styles.hint}>

@@ -33,6 +33,11 @@ export async function saveVoicePrepare(
   );
 }
 
+export async function deleteVoicePrepare(routeId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM voice_prepare WHERE route_id = ?', [routeId]);
+}
+
 export async function getVoicePrepare(
   routeId: string,
 ): Promise<VoicePrepareRow | null> {

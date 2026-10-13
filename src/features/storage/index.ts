@@ -22,7 +22,11 @@ export {
   reverseRoute,
   setRouteVoiceCard,
 } from './routeLibrary';
-export { getVoicePrepare, saveVoicePrepare } from './voicePrepareRepo';
+export {
+  deleteVoicePrepare,
+  getVoicePrepare,
+  saveVoicePrepare,
+} from './voicePrepareRepo';
 export type { VoicePrepareRow } from './voicePrepareRepo';
 export {
   appendDriveFix,

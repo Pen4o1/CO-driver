@@ -33,6 +33,7 @@ export {
   updateEngine,
 } from './engine';
 export type { DriveResumeSeed } from './engine';
+export { finishAlreadySet, SAME_FINISH_M, stoppedFinish } from './finishHere';
 export {
   resumeBlockReason,
   resumeDistanceM,
