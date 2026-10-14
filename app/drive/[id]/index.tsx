@@ -110,6 +110,13 @@ export default function DriveHudScreen() {
     waypoints: bundle?.candidate.waypointsUsed ?? [],
   });
 
+  const stopRef = useRef(coach.stop);
+  const startRef = useRef(coach.start);
+  useEffect(() => {
+    stopRef.current = coach.stop;
+    startRef.current = coach.start;
+  }, [coach.stop, coach.start]);
+
   useEffect(() => {
     if (!resumeId || !bundle || !id) return;
     let cancelled = false;
@@ -147,6 +154,13 @@ export default function DriveHudScreen() {
         }
       }
       const distanceAlongM = resumeDistanceM(distanceM, fixes, geometry);
+      const block = resumeBlockReason({
+        distanceM: distanceAlongM,
+        durationS,
+        routeLengthM: geometry.lengthM,
+        recordedLengthM: drive.stats?.routeLengthM ?? null,
+      });
+      if (cancelled) return;
       mark(
         {
           driveId: drive.id,
@@ -154,15 +168,20 @@ export default function DriveHudScreen() {
           durationS,
           movingTimeS,
           maxSpeedMps,
-          block: resumeBlockReason({
-            distanceM: distanceAlongM,
-            durationS,
-            routeLengthM: geometry.lengthM,
-            recordedLengthM: drive.stats?.routeLengthM ?? null,
-          }),
+          block,
         },
         null,
       );
+      if (cancelled || block || armed.current) return;
+      armed.current = true;
+      setArmedUi(true);
+      void startRef.current({
+        driveId: drive.id,
+        distanceAlongM,
+        durationS,
+        movingTimeS,
+        maxSpeedMps,
+      });
     })().catch((caught: unknown) => {
       mark(null, caught instanceof Error ? caught.message : 'Load failed');
     });
@@ -177,14 +196,10 @@ export default function DriveHudScreen() {
     return () => {
       void coach.stop();
     };
-    // Start a new drive once. A resume waits for the confirm button.
+    // Start a new drive once. A resume starts after its saved position loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, bundle?.candidate.id, resumeId]);
 
-  const stopRef = useRef(coach.stop);
-  useEffect(() => {
-    stopRef.current = coach.stop;
-  }, [coach.stop]);
   useEffect(() => {
     if (!resumeId) return;
     return () => {
@@ -237,10 +252,8 @@ export default function DriveHudScreen() {
   };
 
   if (resumeId && !armedUi) {
-    const length = bundle?.candidate.geometry.lengthM ?? 0;
     const loaded = loadedResumeId === resumeId ? plan : null;
     const loadedError = loadedResumeId === resumeId ? planError : null;
-    const doneM = loaded?.distanceAlongM ?? 0;
     let phase: 'loading' | 'ready' | 'blocked' = 'loading';
     let gateMessage: string | null = null;
     if (bundleError || loadedError) {
@@ -256,24 +269,13 @@ export default function DriveHudScreen() {
     } else if (loaded && bundle) {
       phase = 'ready';
     }
+    if (phase === 'ready') {
+      return <View style={styles.screen} />;
+    }
     return (
       <ResumeDriveGate
         phase={phase}
-        remainingLabel={formatDistanceKm(Math.max(0, length - doneM), units)}
-        doneLabel={formatDistanceKm(doneM, units)}
         message={gateMessage}
-        onResume={() => {
-          if (!loaded || loaded.block || armed.current) return;
-          armed.current = true;
-          setArmedUi(true);
-          void coach.start({
-            driveId: loaded.driveId,
-            distanceAlongM: loaded.distanceAlongM,
-            durationS: loaded.durationS,
-            movingTimeS: loaded.movingTimeS,
-            maxSpeedMps: loaded.maxSpeedMps,
-          });
-        }}
         onCancel={() => {
           if (router.canGoBack()) router.back();
           else {
