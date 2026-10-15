@@ -35,7 +35,7 @@ describe('locationCheck', () => {
     });
   });
 
-  it('warns and can still raise the iOS sheet when location is While Using', () => {
+  it('warns in text and does not raise a sheet when location is While Using', () => {
     expect(
       locationCheck(
         grant({ background: false, canAskBackground: true }),
@@ -45,12 +45,25 @@ describe('locationCheck', () => {
       access: 'whenInUse',
       tone: 'poor',
       value: 'In use',
-      detail: 'Not Always. Tap to allow background location.',
-      canPrompt: true,
+      detail: 'Not Always. Tap to open Settings and choose Always.',
+      canPrompt: false,
     });
   });
 
-  it('sends the driver to Settings once iOS will not ask again', () => {
+  it('warns in text on Android when location is only while the app is open', () => {
+    expect(
+      locationCheck(
+        grant({ background: false, canAskBackground: true }),
+        'android',
+      ),
+    ).toMatchObject({
+      access: 'whenInUse',
+      detail: 'Not Allow all the time. Tap to open Settings and choose it.',
+      canPrompt: false,
+    });
+  });
+
+  it('keeps the While Using warning as text after iOS will not ask again', () => {
     expect(
       locationCheck(
         grant({ background: false, canAskBackground: false }),

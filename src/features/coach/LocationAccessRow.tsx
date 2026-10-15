@@ -10,7 +10,7 @@ type Props = {
   onGrant: (grant: PermissionGrant) => void;
 };
 
-/** Checklist warning. Asks iOS when it can; otherwise opens Settings. */
+/** Checklist warning. A system sheet only when location is off. While-using opens Settings. */
 export function LocationAccessRow({ grant, onGrant }: Props) {
   const row = locationCheck(grant, Platform.OS);
   if (!row) return null;

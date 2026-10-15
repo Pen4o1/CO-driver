@@ -7,7 +7,7 @@ export type LocationCheck = {
   tone: 'good' | 'ok' | 'poor';
   value: string;
   detail: string;
-  /** True when the system sheet can still appear. Otherwise open Settings. */
+  /** True only when location is off and the system sheet can still appear. */
   canPrompt: boolean;
 };
 
@@ -42,8 +42,8 @@ export function locationCheck(
       access: 'whenInUse',
       tone: 'poor',
       value: 'In use',
-      detail: whenInUseDetail(platform, grant.canAskBackground),
-      canPrompt: grant.canAskBackground,
+      detail: whenInUseDetail(platform),
+      canPrompt: false,
     };
   }
   return {
@@ -57,13 +57,10 @@ export function locationCheck(
   };
 }
 
-function whenInUseDetail(platform: PlatformKind, canPrompt: boolean): string {
+/** Text only. While-using must not raise the system permission sheet. */
+function whenInUseDetail(platform: PlatformKind): string {
   if (platform === 'ios') {
-    return canPrompt
-      ? 'Not Always. Tap to allow background location.'
-      : 'Not Always. Tap to open Settings and choose Always.';
+    return 'Not Always. Tap to open Settings and choose Always.';
   }
-  return canPrompt
-    ? 'Not Allow all the time. Tap to allow background location.'
-    : 'Not Allow all the time. Tap to open Settings and choose it.';
+  return 'Not Allow all the time. Tap to open Settings and choose it.';
 }

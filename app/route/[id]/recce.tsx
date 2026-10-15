@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -41,9 +42,13 @@ export default function RecceScreen() {
     observe,
     reloadVoice,
   } = useRecceSnapshot(routeId);
-  const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   useFocusEffect(observe);
+
+  useEffect(() => {
+    if (!loadError) return;
+    Alert.alert(loadError);
+  }, [loadError]);
 
   const { enabled: canStart, clipsMissing } = canStartDrive({ legal, clips });
   const needed = clips?.needed ?? 0;
@@ -52,23 +57,22 @@ export default function RecceScreen() {
   const start = () => {
     if (!canStart || opening) return;
     if (!routeId) {
-      setError('Missing route');
+      Alert.alert('Missing route');
       return;
     }
     setOpening(true);
-    setError(null);
     void (async () => {
       try {
         if (Platform.OS !== 'web') {
           const perms = await requestDrivePermissions();
           if (!perms.foreground) {
-            setError('Location permission is required to drive.');
+            Alert.alert('Location permission is required to drive.');
             return;
           }
         }
         router.replace(`/drive/${routeId}`);
       } catch {
-        setError('Location permission is required to drive.');
+        Alert.alert('Location permission is required to drive.');
       } finally {
         setOpening(false);
       }
@@ -186,9 +190,6 @@ export default function RecceScreen() {
             tone="good"
           />
         )}
-        {error || loadError ? (
-          <Text style={styles.err}>{error ?? loadError}</Text>
-        ) : null}
       </ScrollView>
       <View
         style={[
@@ -230,7 +231,6 @@ const styles = StyleSheet.create({
   },
   legalText: { color: colors.text, fontSize: type.caption },
   ack: { color: colors.accent, fontWeight: '700' },
-  err: { color: colors.danger },
   footer: {
     gap: space.sm,
     paddingHorizontal: space.lg,

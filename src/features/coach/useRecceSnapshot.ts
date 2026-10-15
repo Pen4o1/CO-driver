@@ -12,7 +12,6 @@ import { loadDriveBundle } from './loadDriveBundle';
 import {
   lastKnownFix,
   readDrivePermissions,
-  requestDrivePermissions,
   watchRecceFix,
 } from './location';
 import { countPreparedCalls, type RecceClipCounts } from './recceGate';
@@ -133,7 +132,7 @@ export function useRecceSnapshot(routeId: string | undefined) {
       void (async () => {
         try {
           const epoch = grantEpoch.current;
-          const grant = await requestDrivePermissions();
+          const grant = await readDrivePermissions();
           if (cancelled || epoch !== grantEpoch.current) return;
           publishLocationGrant(grant);
           const last = await lastKnownFix();
