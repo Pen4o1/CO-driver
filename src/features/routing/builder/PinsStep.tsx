@@ -90,7 +90,7 @@ export function PinsStep({ collapsed = false, onSearchHits, onPlaced }: Props) {
         ? 'Search a start, or drag the sheet down and tap the map.'
         : !end
           ? 'Now search the finish, or drag the sheet down and tap the map.'
-          : 'Tap a stop to change it. Drag the sheet down and tap the map. Taps land on the highlighted stop.';
+          : 'Tap Start or Finish, then tap the map. That works with the sheet down.';
 
   return (
     <View style={styles.panel}>

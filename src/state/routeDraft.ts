@@ -147,11 +147,15 @@ export const useRouteDraft = create<RouteDraftState>((set, get) => ({
   },
   reset: () => set(blankDraft(get().revision + 1)),
   placeOnMap: (point) => {
-    const { activePin, mode } = get();
+    const { activePin, mode, end } = get();
     if (activePin === 'start' || mode === 'loop') {
-      set({ start: point, startLabel: null, activePin: 'end' });
-    } else {
-      set({ end: point, endLabel: null });
+      set({
+        start: point,
+        startLabel: null,
+        activePin: mode === 'ab' && !end ? 'end' : 'start',
+      });
+      return;
     }
+    set({ end: point, endLabel: null });
   },
 }));

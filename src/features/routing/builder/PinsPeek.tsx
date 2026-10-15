@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LatLng } from '@/core/types';
 import { useRouteDraft } from '@/state/routeDraft';
@@ -15,19 +15,31 @@ function StopLine({
   name,
   color,
   active,
+  onPress,
 }: {
   title: string;
   name: string;
   color: string;
   active: boolean;
+  onPress: () => void;
 }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        active
+          ? `${title}, ${name}. Next map tap moves it`
+          : `Move the ${title.toLowerCase()}, ${name}`
+      }
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={styles.row}
+    >
       <View style={[styles.dot, { backgroundColor: color }]} />
       <Text numberOfLines={1} style={[styles.text, active && styles.textOn]}>
         {title} · {name}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -38,25 +50,19 @@ export function PinsPeek() {
   const end = useRouteDraft((s) => s.end);
   const startLabel = useRouteDraft((s) => s.startLabel);
   const endLabel = useRouteDraft((s) => s.endLabel);
+  const setActivePin = useRouteDraft((s) => s.setActivePin);
   const placing = mode === 'loop' || activePin === 'start' ? 'start' : 'end';
   const startName = placeName(startLabel, start);
   const endName = placeName(endLabel, end);
 
   return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel={
-        mode === 'loop'
-          ? `Start, ${startName}`
-          : `Start, ${startName}. Finish, ${endName}`
-      }
-      style={styles.stack}
-    >
+    <View style={styles.stack}>
       <StopLine
         title="Start"
         name={startName}
         color={colors.pinStart}
         active={placing === 'start'}
+        onPress={() => setActivePin('start')}
       />
       {mode === 'ab' ? (
         <StopLine
@@ -64,6 +70,7 @@ export function PinsPeek() {
           name={endName}
           color={colors.pinEnd}
           active={placing === 'end'}
+          onPress={() => setActivePin('end')}
         />
       ) : null}
     </View>
@@ -73,7 +80,7 @@ export function PinsPeek() {
 const styles = StyleSheet.create({
   stack: { gap: 2 },
   row: {
-    minHeight: 28,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,

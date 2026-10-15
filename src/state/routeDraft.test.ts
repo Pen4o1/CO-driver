@@ -70,6 +70,18 @@ describe('route draft', () => {
     expect(state.endLabel).toBe('Alpha');
   });
 
+  it('keeps the start armed after both stops are placed', () => {
+    const draft = useRouteDraft.getState();
+    draft.placeOnMap({ lat: 1, lng: 2 });
+    draft.placeOnMap({ lat: 3, lng: 4 });
+    draft.setActivePin('start');
+    draft.placeOnMap({ lat: 5, lng: 6 });
+    const state = useRouteDraft.getState();
+    expect(state.start).toEqual({ lat: 5, lng: 6 });
+    expect(state.end).toEqual({ lat: 3, lng: 4 });
+    expect(state.activePin).toBe('start');
+  });
+
   it('clears one stop and leaves the other', () => {
     useRouteDraft.getState().setStart({ lat: 1, lng: 2 }, 'Alpha');
     useRouteDraft.getState().setEnd({ lat: 3, lng: 4 }, 'Beta');
