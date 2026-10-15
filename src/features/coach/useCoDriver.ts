@@ -47,7 +47,7 @@ import {
 } from './connectivity';
 import { geoFixFromLocation } from './geoFix';
 import {
-  requestDrivePermissions,
+  readDrivePermissions,
   startBackgroundUpdates,
   stopBackgroundUpdates,
   watchForeground,
@@ -201,6 +201,16 @@ export function useCoDriver(input: UseCoDriverInput) {
       const ticket = epochRef.current + 1;
       epochRef.current = ticket;
       setError(null);
+      let background = false;
+      if (Platform.OS !== 'web') {
+        const perms = await readDrivePermissions();
+        if (ticket !== epochRef.current) return;
+        if (!perms.foreground) {
+          setError('Location permission is required to drive.');
+          return;
+        }
+        background = perms.background;
+      }
       const cfg = inputRef.current;
       const fresh = engineFrom(cfg.geometry, cfg.notes, cfg.filter, cfg.timing);
       engineRef.current = resume
@@ -233,17 +243,11 @@ export function useCoDriver(input: UseCoDriverInput) {
         unsubRef.current = detach;
         return;
       }
-      const perms = await requestDrivePermissions();
-      if (!perms.foreground) {
-        setError('Location permission is required to drive.');
-        unsubRef.current = detach;
-        return;
-      }
       setLocationTaskListener(pushFix);
       const sub = await watchForeground((loc) =>
         pushFix(geoFixFromLocation(loc)),
       );
-      if (perms.background) {
+      if (background) {
         await startBackgroundUpdates();
       }
       unsubRef.current = () => {

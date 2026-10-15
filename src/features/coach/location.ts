@@ -1,6 +1,12 @@
 import * as Location from 'expo-location';
 
 import { LOCATION_TASK_NAME } from './backgroundTask';
+import {
+  askDrivePermissions,
+  checkDrivePermissions,
+  type PermissionApi,
+  type PermissionGrant,
+} from './drivePermissions';
 
 export const LOCATION_WATCH_OPTIONS: Location.LocationOptions = {
   accuracy: Location.Accuracy.BestForNavigation,
@@ -8,16 +14,31 @@ export const LOCATION_WATCH_OPTIONS: Location.LocationOptions = {
   timeInterval: 500,
 };
 
-export async function requestDrivePermissions(): Promise<{
-  foreground: boolean;
-  background: boolean;
-}> {
-  const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') {
+const expoPermissions: PermissionApi = {
+  requestForeground: () => Location.requestForegroundPermissionsAsync(),
+  requestBackground: () => Location.requestBackgroundPermissionsAsync(),
+  getForeground: () => Location.getForegroundPermissionsAsync(),
+  getBackground: () => Location.getBackgroundPermissionsAsync(),
+};
+
+let drivePermissionRequest: Promise<PermissionGrant> | null = null;
+
+/** Prompt on the checklist. Overlapping callers share one system sheet. */
+export function requestDrivePermissions(): Promise<PermissionGrant> {
+  if (drivePermissionRequest) return drivePermissionRequest;
+  drivePermissionRequest = askDrivePermissions(expoPermissions).finally(() => {
+    drivePermissionRequest = null;
+  });
+  return drivePermissionRequest;
+}
+
+/** Current grant only. The driving HUD must not present a permission sheet. */
+export async function readDrivePermissions(): Promise<PermissionGrant> {
+  try {
+    return await checkDrivePermissions(expoPermissions);
+  } catch {
     return { foreground: false, background: false };
   }
-  const bg = await Location.requestBackgroundPermissionsAsync();
-  return { foreground: true, background: bg.status === 'granted' };
 }
 
 export async function startBackgroundUpdates(): Promise<void> {
@@ -83,13 +104,8 @@ export async function lastKnownFix(): Promise<Location.LocationObject | null> {
 export async function watchRecceFix(
   onFix: (location: Location.LocationObject) => void,
 ): Promise<Location.LocationSubscription | null> {
-  const current = await Location.getForegroundPermissionsAsync();
-  let status = current.status;
-  if (status !== 'granted') {
-    const asked = await Location.requestForegroundPermissionsAsync();
-    status = asked.status;
-  }
-  if (status !== 'granted') return null;
+  const perms = await requestDrivePermissions();
+  if (!perms.foreground) return null;
   return Location.watchPositionAsync(
     {
       accuracy: Location.Accuracy.BestForNavigation,

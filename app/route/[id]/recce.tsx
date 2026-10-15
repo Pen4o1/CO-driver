@@ -1,10 +1,18 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SAFETY_DISCLAIMER_BG_EU } from '@/core/safety';
 import { RecceCheck, type RecceTone } from '@/features/coach/RecceCheck';
+import { requestDrivePermissions } from '@/features/coach/location';
 import { canStartDrive } from '@/features/coach/recceGate';
 import { useRecceSnapshot } from '@/features/coach/useRecceSnapshot';
 import { RouteCallCardPanel } from '@/features/settings/RouteCallCardPanel';
@@ -31,6 +39,7 @@ export default function RecceScreen() {
     reloadVoice,
   } = useRecceSnapshot(routeId);
   const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
   useFocusEffect(observe);
 
   const { enabled: canStart, clipsMissing } = canStartDrive({ legal, clips });
@@ -38,12 +47,29 @@ export default function RecceScreen() {
   const ready = clips?.ready ?? 0;
 
   const start = () => {
-    if (!canStart) return;
+    if (!canStart || opening) return;
     if (!routeId) {
       setError('Missing route');
       return;
     }
-    router.replace(`/drive/${routeId}`);
+    setOpening(true);
+    setError(null);
+    void (async () => {
+      try {
+        if (Platform.OS !== 'web') {
+          const perms = await requestDrivePermissions();
+          if (!perms.foreground) {
+            setError('Location permission is required to drive.');
+            return;
+          }
+        }
+        router.replace(`/drive/${routeId}`);
+      } catch {
+        setError('Location permission is required to drive.');
+      } finally {
+        setOpening(false);
+      }
+    })();
   };
 
   const openPrepare = () => {
@@ -173,7 +199,7 @@ export default function RecceScreen() {
           onBack={() => leave(router)}
           onForward={clipsMissing ? openPrepare : start}
           forwardLabel={clipsMissing ? 'Prepare voice' : 'Start'}
-          forwardDisabled={clipsMissing ? !routeId : !canStart}
+          forwardDisabled={clipsMissing ? !routeId : !canStart || opening}
         />
       </View>
     </View>
