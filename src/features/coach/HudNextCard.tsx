@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { PaceNote } from '@/core/types';
@@ -6,19 +7,24 @@ import { DirectionArrow } from '@/ui/DirectionArrow';
 import { GradeBadge } from '@/ui/GradeBadge';
 import { colors, space, type } from '@/ui/theme';
 
+import { getHudLive, subscribeHudLive } from './hudLive';
+
 type Props = {
   note: PaceNote | null;
-  metresToCall: number | null;
   units?: UnitSystem;
   layout?: 'stack' | 'row';
 };
 
 export function HudNextCard({
   note,
-  metresToCall,
   units = 'metric',
   layout = 'stack',
 }: Props) {
+  const metresToCall = useSyncExternalStore(
+    subscribeHudLive,
+    getHudLive,
+    getHudLive,
+  ).metresToCall;
   const remaining = metresToCall ?? 0;
   const bar = remaining <= 0 ? 0 : Math.min(1, remaining / 200);
   const spoken = note ? note.spokenShort.replace(/\.$/, '') : '—';

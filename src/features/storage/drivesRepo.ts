@@ -30,12 +30,31 @@ export async function appendDriveFix(
   driveId: string,
   fix: GeoFix,
 ): Promise<void> {
+  await appendDriveFixes(driveId, [fix]);
+}
+
+export async function appendDriveFixes(
+  driveId: string,
+  fixes: readonly GeoFix[],
+): Promise<void> {
+  if (fixes.length === 0) return;
   const db = await getDb();
-  await db.runAsync(
-    `INSERT INTO drive_fixes (drive_id, t_ms, lat, lng, speed_mps, heading_deg)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [driveId, fix.timestampMs, fix.lat, fix.lng, fix.speedMps, fix.headingDeg],
-  );
+  await db.withTransactionAsync(async () => {
+    for (const fix of fixes) {
+      await db.runAsync(
+        `INSERT INTO drive_fixes (drive_id, t_ms, lat, lng, speed_mps, heading_deg)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          driveId,
+          fix.timestampMs,
+          fix.lat,
+          fix.lng,
+          fix.speedMps,
+          fix.headingDeg,
+        ],
+      );
+    }
+  });
 }
 
 /** Open a finished row again so the same drive can keep recording. */

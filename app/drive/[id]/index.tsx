@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,10 +9,9 @@ import {
   resumeDistanceM,
   resumeUnavailableCopy,
   statsFromTrace,
-  twistinessSoFar,
 } from '@/core/coach';
-import { formatDistanceKm, formatSpeed } from '@/core/units';
 import { DriveLockControls } from '@/features/coach/DriveLockControls';
+import { HudDistance } from '@/features/coach/HudDistance';
 import { ResumeDriveGate } from '@/features/coach/ResumeDriveGate';
 import { HudNextCard } from '@/features/coach/HudNextCard';
 import { HudUpcoming } from '@/features/coach/HudUpcoming';
@@ -220,20 +219,6 @@ export default function DriveHudScreen() {
   }, [coach.output?.status, coach.driveId, coach.stop, id, router]);
 
   const next = coach.output?.nextNotes[0] ?? null;
-  const metres = coach.output?.debug.upcoming[0]?.fireInM ?? null;
-  const alongM = coach.output?.positionAlongRoute ?? plan?.distanceAlongM ?? 0;
-  const remainingM = bundle
-    ? Math.max(0, bundle.candidate.geometry.lengthM - alongM)
-    : 0;
-  const twist = useMemo(
-    () =>
-      twistinessSoFar(
-        bundle?.notes ?? [],
-        coach.output?.positionAlongRoute ?? 0,
-      ),
-    [bundle?.notes, coach.output?.positionAlongRoute],
-  );
-  const twistPct = Math.round(twist * 100);
   const status = coach.output?.status;
   const statusLabel =
     status === 'off-route'
@@ -304,7 +289,6 @@ export default function DriveHudScreen() {
         <View style={[styles.hero, landscape && styles.heroLand]}>
           <HudNextCard
             note={next}
-            metresToCall={metres}
             units={units}
             layout={landscape ? 'row' : 'stack'}
           />
@@ -314,23 +298,12 @@ export default function DriveHudScreen() {
             notes={coach.output?.nextNotes.slice(1) ?? []}
             compact={landscape}
           />
-          <View style={styles.meta}>
-            <Text style={styles.stat}>
-              {formatSpeed(coach.output?.debug.speedMps ?? 0, units)}
-            </Text>
-            <Text style={styles.stat}>
-              {formatDistanceKm(remainingM, units)} left
-            </Text>
-          </View>
-          <View
-            accessibilityLabel={`Twistiness ${twistPct} percent`}
-            style={styles.twistRow}
-          >
-            <Text style={styles.twistLabel}>Twist {twistPct}</Text>
-            <View style={styles.twistTrack}>
-              <View style={[styles.twistFill, { width: `${twistPct}%` }]} />
-            </View>
-          </View>
+          <HudDistance
+            lengthM={bundle?.candidate.geometry.lengthM ?? 0}
+            notes={bundle?.notes ?? []}
+            units={units}
+            fallbackAlongM={plan?.distanceAlongM ?? 0}
+          />
         </View>
       </View>
       {statusLabel ? <Text style={styles.status}>{statusLabel}</Text> : null}
@@ -360,25 +333,6 @@ const styles = StyleSheet.create({
   heroLand: { flex: 1.2 },
   side: { gap: space.sm, justifyContent: 'flex-end' },
   sideLand: { flex: 1, justifyContent: 'center' },
-  meta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: space.sm,
-  },
-  stat: { color: colors.text, fontSize: type.hud, fontWeight: '800' },
-  twistRow: { gap: 4 },
-  twistLabel: {
-    color: colors.muted,
-    fontSize: type.caption,
-    fontWeight: '700',
-  },
-  twistTrack: {
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: colors.border,
-    overflow: 'hidden',
-  },
-  twistFill: { height: 10, backgroundColor: colors.accent },
   status: { color: colors.danger, fontSize: type.hud, fontWeight: '800' },
   err: { color: colors.danger, fontSize: type.body },
   controls: { flexShrink: 0 },

@@ -23,7 +23,7 @@ import type {
   RouteGeometry,
 } from '@/core/types';
 import {
-  appendDriveFix,
+  appendDriveFixes,
   createDrive,
   finishDrive,
   reopenDrive,
@@ -47,12 +47,20 @@ import {
 } from './connectivity';
 import { geoFixFromLocation } from './geoFix';
 import {
+  claimHudLive,
+  hudStructureKey,
+  liveFromOutput,
+  publishHudLive,
+  resetHudLive,
+} from './hudLive';
+import {
   readDrivePermissions,
   startBackgroundUpdates,
   stopBackgroundUpdates,
   watchForeground,
 } from './location';
 import { rerouteFromHere, usableReroute } from './reroute';
+import { createTraceBuffer } from './traceBuffer';
 import {
   applyEngineOutput,
   createDriveVoice,
@@ -95,6 +103,20 @@ export function useCoDriver(input: UseCoDriverInput) {
   const offlineRef = useRef(false);
   const inputRef = useRef(input);
   const unsubRef = useRef<(() => void) | null>(null);
+  const hudKeyRef = useRef<string | null>(null);
+  const traceRef = useRef(createTraceBuffer(appendDriveFixes));
+  useState(() => {
+    claimHudLive();
+    return null;
+  });
+
+  const showOutput = useCallback((next: EngineOutput) => {
+    publishHudLive(liveFromOutput(next));
+    const key = hudStructureKey(next);
+    if (hudKeyRef.current === key) return;
+    hudKeyRef.current = key;
+    setOutput(next);
+  }, []);
 
   useEffect(() => {
     inputRef.current = input;
@@ -136,11 +158,9 @@ export function useCoDriver(input: UseCoDriverInput) {
       const result = updateEngine(engine, fix, fix.timestampMs);
       const rejected = applyEngineOutput(voice, result.output);
       engineRef.current = withoutRejectedCalls(result.state, rejected);
-      setOutput(result.output);
+      showOutput(result.output);
       const id = driveIdRef.current;
-      if (id) {
-        void appendDriveFix(id, fix);
-      }
+      if (id) traceRef.current.push(id, fix);
       if (result.output.status === 'on-route') {
         rerouteAttempted.current = false;
       }
@@ -180,7 +200,7 @@ export function useCoDriver(input: UseCoDriverInput) {
           const refreshed = updateEngine(replaced, fix, fix.timestampMs);
           const dropped = applyEngineOutput(voice, refreshed.output);
           engineRef.current = withoutRejectedCalls(refreshed.state, dropped);
-          setOutput(refreshed.output);
+          showOutput(refreshed.output);
         })
         .catch((caught: unknown) => {
           if (isOfflineError(caught)) {
@@ -193,7 +213,7 @@ export function useCoDriver(input: UseCoDriverInput) {
           rerouting.current = false;
         });
     },
-    [announce, announceOffline],
+    [announce, announceOffline, showOutput],
   );
 
   const start = useCallback(
@@ -211,13 +231,14 @@ export function useCoDriver(input: UseCoDriverInput) {
         }
         background = perms.background;
       }
+      hudKeyRef.current = null;
       const cfg = inputRef.current;
       const fresh = engineFrom(cfg.geometry, cfg.notes, cfg.filter, cfg.timing);
       engineRef.current = resume
         ? resumeEngine(fresh, { ...resume, resumedAtMs: Date.now() })
         : fresh;
       if (engineRef.current) {
-        setOutput(snapshotOutput(engineRef.current));
+        showOutput(snapshotOutput(engineRef.current));
       }
       const voice = createDriveVoice({
         clips: cfg.clips,
@@ -255,7 +276,7 @@ export function useCoDriver(input: UseCoDriverInput) {
         sub.remove();
       };
     },
-    [pushFix],
+    [pushFix, showOutput],
   );
 
   const stop = useCallback(async () => {
@@ -275,6 +296,7 @@ export function useCoDriver(input: UseCoDriverInput) {
     } finally {
       unsubRef.current?.();
       unsubRef.current = null;
+      await traceRef.current.drain();
       engineRef.current = engine ? pauseEngine(engine, true) : null;
       await voiceRef.current?.stop();
       voiceRef.current?.dispose();
@@ -332,6 +354,7 @@ export function useCoDriver(input: UseCoDriverInput) {
       void stopBackgroundUpdates();
       void deactivateKeepAwake(AWAKE_TAG);
       voiceRef.current?.dispose();
+      resetHudLive();
       useSession.getState().setStatus('idle');
     };
   }, []);

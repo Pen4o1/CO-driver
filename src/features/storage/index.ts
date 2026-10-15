@@ -30,6 +30,7 @@ export {
 export type { VoicePrepareRow } from './voicePrepareRepo';
 export {
   appendDriveFix,
+  appendDriveFixes,
   createDrive,
   deleteDrive,
   finishDrive,
