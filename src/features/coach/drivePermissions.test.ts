@@ -6,11 +6,11 @@ import {
 } from './drivePermissions';
 
 function granted(): Promise<PermissionStatus> {
-  return Promise.resolve({ status: 'granted' });
+  return Promise.resolve({ status: 'granted', canAskAgain: true });
 }
 
-function denied(): Promise<PermissionStatus> {
-  return Promise.resolve({ status: 'denied' });
+function denied(canAskAgain = false): Promise<PermissionStatus> {
+  return Promise.resolve({ status: 'denied', canAskAgain });
 }
 
 function api(overrides: Partial<PermissionApi> = {}): PermissionApi {
@@ -29,6 +29,8 @@ describe('drive location permissions', () => {
     await expect(askDrivePermissions(perms)).resolves.toEqual({
       foreground: true,
       background: true,
+      canAskForeground: true,
+      canAskBackground: true,
     });
     expect(perms.requestForeground).toHaveBeenCalledTimes(1);
     expect(perms.requestBackground).toHaveBeenCalledTimes(1);
@@ -40,6 +42,8 @@ describe('drive location permissions', () => {
     await expect(askDrivePermissions(perms)).resolves.toEqual({
       foreground: false,
       background: false,
+      canAskForeground: false,
+      canAskBackground: false,
     });
     expect(perms.requestBackground).not.toHaveBeenCalled();
   });
@@ -51,6 +55,8 @@ describe('drive location permissions', () => {
     await expect(checkDrivePermissions(perms)).resolves.toEqual({
       foreground: true,
       background: false,
+      canAskForeground: true,
+      canAskBackground: false,
     });
     expect(perms.requestForeground).not.toHaveBeenCalled();
     expect(perms.requestBackground).not.toHaveBeenCalled();
@@ -61,7 +67,23 @@ describe('drive location permissions', () => {
     await expect(checkDrivePermissions(perms)).resolves.toEqual({
       foreground: false,
       background: false,
+      canAskForeground: false,
+      canAskBackground: false,
     });
     expect(perms.getBackground).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Always sheet available while location is only While Using', async () => {
+    const perms = api({
+      getBackground: jest.fn(() =>
+        Promise.resolve({ status: 'undetermined', canAskAgain: true }),
+      ),
+    });
+    await expect(checkDrivePermissions(perms)).resolves.toEqual({
+      foreground: true,
+      background: false,
+      canAskForeground: true,
+      canAskBackground: true,
+    });
   });
 });

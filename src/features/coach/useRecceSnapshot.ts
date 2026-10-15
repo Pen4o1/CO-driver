@@ -1,14 +1,20 @@
 import * as Battery from 'expo-battery';
-import { useCallback, useState } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { planRouteClips } from '@/core/voice';
 import { disclaimerAccepted } from '@/features/storage';
 import { findRoutePack } from '@/features/maps/offlinePacks';
 
+import type { PermissionGrant } from './drivePermissions';
 import { gpsBand } from './geoFix';
 import { loadDriveBundle } from './loadDriveBundle';
-import { lastKnownFix, watchRecceFix } from './location';
+import {
+  lastKnownFix,
+  readDrivePermissions,
+  requestDrivePermissions,
+  watchRecceFix,
+} from './location';
 import { countPreparedCalls, type RecceClipCounts } from './recceGate';
 
 const BATTERY_REFRESH_MS = 10_000;
@@ -32,10 +38,19 @@ export function useRecceSnapshot(routeId: string | undefined) {
   const [pack, setPack] = useState<MapPackState | null>(null);
   const [legal, setLegal] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [locationGrant, setLocationGrant] = useState<PermissionGrant | null>(
+    null,
+  );
+  const grantEpoch = useRef(0);
+  const publishLocationGrant = useCallback((grant: PermissionGrant) => {
+    grantEpoch.current += 1;
+    setLocationGrant(grant);
+  }, []);
 
   const observe = useCallback(() => {
     let cancelled = false;
     let gpsSub: Awaited<ReturnType<typeof watchRecceFix>> = null;
+    let appSub: { remove: () => void } | null = null;
 
     const applyFix = (fix: { coords: { accuracy: number | null } }) => {
       const acc = fix.coords.accuracy ?? 999;
@@ -103,11 +118,28 @@ export function useRecceSnapshot(routeId: string | undefined) {
     }, BATTERY_REFRESH_MS);
 
     if (Platform.OS !== 'web') {
+      appSub = AppState.addEventListener('change', (next) => {
+        if (next !== 'active') return;
+        const epoch = grantEpoch.current;
+        void readDrivePermissions()
+          .then((grant) => {
+            if (cancelled || epoch !== grantEpoch.current) return;
+            setLocationGrant(grant);
+          })
+          .catch(() => {
+            // Keep the last reading.
+          });
+      });
       void (async () => {
         try {
+          const epoch = grantEpoch.current;
+          const grant = await requestDrivePermissions();
+          if (cancelled || epoch !== grantEpoch.current) return;
+          publishLocationGrant(grant);
           const last = await lastKnownFix();
           if (cancelled) return;
           if (last) applyFix(last);
+          if (!grant.foreground) return;
           const sub = await watchRecceFix((fix) => {
             if (!cancelled) applyFix(fix);
           });
@@ -126,9 +158,10 @@ export function useRecceSnapshot(routeId: string | undefined) {
       cancelled = true;
       clearInterval(batteryTimer);
       batterySub.remove();
+      appSub?.remove();
       gpsSub?.remove();
     };
-  }, [routeId]);
+  }, [publishLocationGrant, routeId]);
 
   const reloadVoice = useCallback(async () => {
     if (!routeId) return;
@@ -154,6 +187,8 @@ export function useRecceSnapshot(routeId: string | undefined) {
     pack,
     legal,
     setLegal,
+    locationGrant,
+    setLocationGrant: publishLocationGrant,
     loadError,
     observe,
     reloadVoice,

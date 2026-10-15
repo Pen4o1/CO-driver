@@ -1,9 +1,11 @@
 import * as Location from 'expo-location';
+import { Linking } from 'react-native';
 
 import { LOCATION_TASK_NAME } from './backgroundTask';
 import {
   askDrivePermissions,
   checkDrivePermissions,
+  NO_LOCATION,
   type PermissionApi,
   type PermissionGrant,
 } from './drivePermissions';
@@ -37,7 +39,16 @@ export async function readDrivePermissions(): Promise<PermissionGrant> {
   try {
     return await checkDrivePermissions(expoPermissions);
   } catch {
-    return { foreground: false, background: false };
+    return NO_LOCATION;
+  }
+}
+
+/** iOS Settings, when the system will not show the location sheet again. */
+export async function openAppSettings(): Promise<void> {
+  try {
+    await Linking.openSettings();
+  } catch {
+    // The checklist row stays. The driver can open Settings themselves.
   }
 }
 
@@ -104,7 +115,7 @@ export async function lastKnownFix(): Promise<Location.LocationObject | null> {
 export async function watchRecceFix(
   onFix: (location: Location.LocationObject) => void,
 ): Promise<Location.LocationSubscription | null> {
-  const perms = await requestDrivePermissions();
+  const perms = await readDrivePermissions();
   if (!perms.foreground) return null;
   return Location.watchPositionAsync(
     {

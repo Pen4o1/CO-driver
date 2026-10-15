@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SAFETY_DISCLAIMER_BG_EU } from '@/core/safety';
+import { LocationAccessRow } from '@/features/coach/LocationAccessRow';
 import { RecceCheck, type RecceTone } from '@/features/coach/RecceCheck';
 import { requestDrivePermissions } from '@/features/coach/location';
 import { canStartDrive } from '@/features/coach/recceGate';
@@ -34,6 +35,8 @@ export default function RecceScreen() {
     pack,
     legal,
     setLegal,
+    locationGrant,
+    setLocationGrant,
     loadError,
     observe,
     reloadVoice,
@@ -117,6 +120,7 @@ export default function RecceScreen() {
             }}
           />
         ) : null}
+        <LocationAccessRow grant={locationGrant} onGrant={setLocationGrant} />
         <RecceCheck
           label="GPS"
           value={gps === 'good' ? 'Good' : gps === 'ok' ? 'Fair' : 'Weak'}
