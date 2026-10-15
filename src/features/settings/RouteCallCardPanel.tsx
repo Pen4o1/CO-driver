@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { canMutateLibrary } from '@/core/safety';
 import {
   callCardSummary,
   patchActiveCallCard,
@@ -10,9 +11,12 @@ import {
 } from '@/core/settings';
 import type { NoteFilterOptions, TurnGrade } from '@/core/types';
 import { getRoute, setRouteVoiceCard } from '@/features/storage';
+import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { Segmented } from '@/ui/Segmented';
 import { SettingSwitch } from '@/ui/SettingGroup';
+
+import { SettingsLock } from './SettingsLock';
 import { colors, space, type } from '@/ui/theme';
 
 const PRESETS = [
@@ -68,6 +72,7 @@ export function RouteCallCardPanel({ routeId, onSaved }: Props) {
   const active = card[card.active];
 
   const persist = (next: RouteVoiceCard) => {
+    if (!canMutateLibrary(useSession.getState().status)) return;
     setStored(next);
     setError(null);
     void setRouteVoiceCard(routeId, next)
@@ -76,65 +81,67 @@ export function RouteCallCardPanel({ routeId, onSaved }: Props) {
   };
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Calls for this road</Text>
-      <Text style={styles.summary}>
-        {callCardSummary(card)}
-        {stored === null ? ' · starts from Settings' : ''}
-      </Text>
-      <Segmented
-        bare
-        accessibilityLabel="Bike or car call card"
-        value={card.active}
-        options={PRESETS}
-        onChange={(activePreset) =>
-          persist(selectVoicePreset(card, activePreset))
-        }
-      />
-      <Text style={styles.label}>Lead time</Text>
-      <Segmented
-        bare
-        accessibilityLabel="Lead time for this road"
-        value={active.leadPreset}
-        options={LEADS}
-        onChange={(leadPreset) =>
-          persist(patchActiveCallCard(card, { leadPreset }))
-        }
-      />
-      <Text style={styles.label}>Tightest grade</Text>
-      <Segmented
-        bare
-        accessibilityLabel="Tightest corner to call on this road"
-        value={active.minGradeToCall}
-        options={GRADES.map((grade) => ({
-          id: grade,
-          label: `≤${grade}`,
-          accessibilityLabel: `Up to grade ${grade}`,
-        }))}
-        onChange={(minGradeToCall) =>
-          persist(patchActiveCallCard(card, { minGradeToCall }))
-        }
-      />
-      <Text style={styles.label}>How much to say</Text>
-      <Segmented
-        bare
-        accessibilityLabel="Call length for this road"
-        value={active.verbosity}
-        options={VERBOSITY}
-        onChange={(verbosity) =>
-          persist(patchActiveCallCard(card, { verbosity }))
-        }
-      />
-      <SettingSwitch
-        label="Confirm calls"
-        detail="Say the corner again as you reach it."
-        value={active.confirmCalls}
-        onValueChange={(confirmCalls) =>
-          persist(patchActiveCallCard(card, { confirmCalls }))
-        }
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+    <SettingsLock>
+      <View style={styles.card}>
+        <Text style={styles.title}>Calls for this road</Text>
+        <Text style={styles.summary}>
+          {callCardSummary(card)}
+          {stored === null ? ' · starts from Settings' : ''}
+        </Text>
+        <Segmented
+          bare
+          accessibilityLabel="Bike or car call card"
+          value={card.active}
+          options={PRESETS}
+          onChange={(activePreset) =>
+            persist(selectVoicePreset(card, activePreset))
+          }
+        />
+        <Text style={styles.label}>Lead time</Text>
+        <Segmented
+          bare
+          accessibilityLabel="Lead time for this road"
+          value={active.leadPreset}
+          options={LEADS}
+          onChange={(leadPreset) =>
+            persist(patchActiveCallCard(card, { leadPreset }))
+          }
+        />
+        <Text style={styles.label}>Tightest grade</Text>
+        <Segmented
+          bare
+          accessibilityLabel="Tightest corner to call on this road"
+          value={active.minGradeToCall}
+          options={GRADES.map((grade) => ({
+            id: grade,
+            label: `≤${grade}`,
+            accessibilityLabel: `Up to grade ${grade}`,
+          }))}
+          onChange={(minGradeToCall) =>
+            persist(patchActiveCallCard(card, { minGradeToCall }))
+          }
+        />
+        <Text style={styles.label}>How much to say</Text>
+        <Segmented
+          bare
+          accessibilityLabel="Call length for this road"
+          value={active.verbosity}
+          options={VERBOSITY}
+          onChange={(verbosity) =>
+            persist(patchActiveCallCard(card, { verbosity }))
+          }
+        />
+        <SettingSwitch
+          label="Confirm calls"
+          detail="Say the corner again as you reach it."
+          value={active.confirmCalls}
+          onValueChange={(confirmCalls) =>
+            persist(patchActiveCallCard(card, { confirmCalls }))
+          }
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+    </SettingsLock>
   );
 }
 

@@ -11,7 +11,7 @@ import {
 import { disclaimerAccepted } from '@/features/storage';
 import { configureCoDriverAudio } from '@/features/voice';
 import '@/features/coach/backgroundTask';
-import { stackScreenOptions } from '@/ui/navigation';
+import { driveStackOptions, stackScreenOptions } from '@/ui/navigation';
 
 export default function RootLayout() {
   const [booted, setBooted] = useState(false);
@@ -65,7 +65,7 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="drive"
-          options={{ headerShown: false, title: 'Drive' }}
+          options={{ ...driveStackOptions, title: 'Drive' }}
         />
         <Stack.Screen
           name="dev"

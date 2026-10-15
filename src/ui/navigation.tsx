@@ -40,6 +40,13 @@ export const stackScreenOptions = {
   headerLeft: () => <HeaderBack />,
 };
 
+/** Header stays hidden, and the back swipe cannot leave the HUD. */
+export const driveStackOptions = {
+  headerShown: false,
+  gestureEnabled: false,
+  fullScreenGestureEnabled: false,
+} as const;
+
 type NavRowProps = {
   onBack?: () => void;
   backLabel?: string;

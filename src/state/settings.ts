@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { canMutateLibrary } from '@/core/safety';
 import {
   DEFAULT_PERSISTED_SETTINGS,
   filterFromPersisted,
@@ -7,6 +8,7 @@ import {
 } from '@/core/settings';
 import type { NoteFilterOptions } from '@/core/types';
 import { readTtsEnv } from '@/features/voice/registry';
+import { useSession } from '@/state/session';
 
 const ttsEnv = readTtsEnv();
 
@@ -21,6 +23,9 @@ export const useSettings = create<SettingsState>((set, get) => ({
   ttsProviderId: ttsEnv.provider,
   voiceId: ttsEnv.voiceId,
   hydrate: (next) => set(next),
-  patch: (partial) => set(partial),
+  patch: (partial) => {
+    if (!canMutateLibrary(useSession.getState().status)) return;
+    set(partial);
+  },
   noteFilter: () => filterFromPersisted(get()),
 }));

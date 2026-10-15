@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CallSettingsPanel } from '@/features/settings/CallSettingsPanel';
 import { ProfileSettingsPanel } from '@/features/settings/ProfileSettingsPanel';
+import { SettingsLock } from '@/features/settings/SettingsLock';
 import { SetupSettingsPanel } from '@/features/settings/SetupSettingsPanel';
 import { UnitSettingsPanel } from '@/features/settings/UnitSettingsPanel';
 import { VoiceSettingsPanel } from '@/features/voice/VoiceSettingsPanel';
@@ -36,15 +37,17 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {section === 'drive' ? (
-          <>
-            <ProfileSettingsPanel />
-            <UnitSettingsPanel />
-          </>
-        ) : null}
-        {section === 'voice' ? <VoiceSettingsPanel /> : null}
-        {section === 'calls' ? <CallSettingsPanel /> : null}
-        {section === 'setup' ? <SetupSettingsPanel /> : null}
+        <SettingsLock>
+          {section === 'drive' ? (
+            <>
+              <ProfileSettingsPanel />
+              <UnitSettingsPanel />
+            </>
+          ) : null}
+          {section === 'voice' ? <VoiceSettingsPanel /> : null}
+          {section === 'calls' ? <CallSettingsPanel /> : null}
+          {section === 'setup' ? <SetupSettingsPanel /> : null}
+        </SettingsLock>
       </ScrollView>
     </View>
   );
