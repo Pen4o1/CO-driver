@@ -17,7 +17,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EMPTY_SEARCH_HITS } from '@/features/maps/searchFrame';
+import { PinsPeek } from '@/features/routing/builder/PinsPeek';
 import { PinsStep } from '@/features/routing/builder/PinsStep';
+import { usePinSheet } from '@/features/routing/builder/usePinSheet';
 import {
   ResultsDetails,
   ResultsProvider,
@@ -62,6 +65,7 @@ export default function NewRouteScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [routesCollapsed, setRoutesCollapsed] = useState(false);
+  const pinSheet = usePinSheet();
   const [sheetHeight, setSheetHeight] = useState(0);
   const leavingRef = useRef(false);
   const closedRef = useRef(false);
@@ -82,6 +86,7 @@ export default function NewRouteScreen() {
 
   const goToStep = (next: 1 | 2 | 3) => {
     if (next !== 3) setRoutesCollapsed(false);
+    if (next !== 1) pinSheet.leave();
     setStep(next);
   };
 
@@ -213,10 +218,12 @@ export default function NewRouteScreen() {
         heat={step === 3}
         interactivePins={step !== 3}
         bottomInset={
-          step === 3 && sheetHeight > 0
+          step !== 2 && sheetHeight > 0
             ? sheetHeight + Math.max(insets.bottom, space.sm)
             : undefined
         }
+        searchHits={step === 1 ? pinSheet.markers : EMPTY_SEARCH_HITS}
+        focus={step === 1 ? pinSheet.focus : null}
         onStartChange={(point) => setStart(point)}
         onEndChange={(point) => setEnd(point)}
         onMapPress={step === 1 ? placeOnMap : undefined}
@@ -255,10 +262,31 @@ export default function NewRouteScreen() {
           <Sheet
             key={step}
             maxHeight={height * (step === 1 ? 0.72 : step === 3 ? 0.68 : 0.44)}
-            peek={step === 3 ? <ResultsSummary /> : undefined}
-            collapsed={step === 3 && routesCollapsed}
-            onCollapsedChange={step === 3 ? setRoutesCollapsed : undefined}
-            onSettledHeight={step === 3 ? onSheetHeight : undefined}
+            peek={
+              step === 1 ? (
+                <PinsPeek />
+              ) : step === 3 ? (
+                <ResultsSummary />
+              ) : undefined
+            }
+            collapsed={
+              step === 1 ? pinSheet.collapsed : step === 3 && routesCollapsed
+            }
+            onCollapsedChange={
+              step === 1
+                ? pinSheet.onCollapsedChange
+                : step === 3
+                  ? setRoutesCollapsed
+                  : undefined
+            }
+            onSettledHeight={step === 2 ? undefined : onSheetHeight}
+            expandLabel={step === 1 ? 'Search' : 'Routes'}
+            collapseLabel="Map"
+            dragHint={
+              step === 1
+                ? 'Drag down to pick a point on the map. Drag up to search.'
+                : 'Drag down to inspect the route on the map. Drag up to bring the list back.'
+            }
             footer={
               <>
                 {errorMessage ? (
@@ -303,7 +331,13 @@ export default function NewRouteScreen() {
               </>
             }
           >
-            {step === 1 ? <PinsStep /> : null}
+            {step === 1 ? (
+              <PinsStep
+                collapsed={pinSheet.collapsed}
+                onSearchHits={pinSheet.onSearchHits}
+                onPlaced={pinSheet.onPlaced}
+              />
+            ) : null}
             {step === 2 ? <StyleStep /> : null}
             {step === 3 ? <ResultsDetails /> : null}
           </Sheet>

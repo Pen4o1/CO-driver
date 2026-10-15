@@ -9,8 +9,9 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   InteractionManager,
-  type NativeSyntheticEvent,
   StyleSheet,
+  View,
+  type NativeSyntheticEvent,
 } from 'react-native';
 
 import {
@@ -27,7 +28,14 @@ import { fromLngLat, toLngLat } from './coords';
 import { DraggablePin } from './DraggablePin';
 import { GradeHeatLine } from './GradeHeatLine';
 import { RouteLine } from './RouteLine';
+import { SearchHits } from './SearchHits';
 import { SpeedHeatLine, SpeedMarkers, type SpeedMapMarker } from './SpeedTrace';
+import {
+  EMPTY_SEARCH_HITS,
+  type MapFocus,
+  type MapSearchHit,
+} from './searchFrame';
+import { useMapSearchFrame } from './useMapSearchFrame';
 
 export type SpeedTraceOverlay = {
   segments: SpeedSegment[];
@@ -52,6 +60,8 @@ type Props = {
   onStartChange?: (next: LatLng) => void;
   onEndChange?: (next: LatLng) => void;
   onMapPress?: (point: LatLng) => void;
+  searchHits?: MapSearchHit[];
+  focus?: MapFocus | null;
 };
 
 export function RouteMap({
@@ -66,10 +76,14 @@ export function RouteMap({
   onStartChange,
   onEndChange,
   onMapPress,
+  searchHits = EMPTY_SEARCH_HITS,
+  focus = null,
 }: Props) {
   const cameraRef = useRef<CameraRef>(null);
   const mapRef = useRef<MapRef>(null);
   const styleLoaded = useRef(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapHeight, setMapHeight] = useState(0);
   const framed = useRef(false);
   const retryFrame = useRef(0);
   const showSpeed = (speedTrace?.segments.length ?? 0) > 0;
@@ -123,6 +137,7 @@ export function RouteMap({
   // because the style is already cached and a later update lands in time.
   const onMapReady = useCallback(() => {
     styleLoaded.current = true;
+    setMapReady(true);
     if (fitRoute()) return;
     let attempts = 0;
     const retry = () => {
@@ -142,78 +157,93 @@ export function RouteMap({
     return () => cancelAnimationFrame(retryFrame.current);
   }, []);
 
+  useMapSearchFrame({
+    cameraRef,
+    mapReady,
+    hits: searchHits,
+    focus,
+    bottomInset,
+    mapHeight,
+  });
+
   const handlePress = (event: NativeSyntheticEvent<PressEvent>) => {
-    if (!onMapPress) {
-      return;
-    }
-    onMapPress(fromLngLat(event.nativeEvent.lngLat));
+    if (onMapPress) onMapPress(fromLngLat(event.nativeEvent.lngLat));
   };
 
   return (
-    <Map
-      ref={mapRef}
-      androidView={androidView}
-      mapStyle={OPENFREEMAP_STYLE_URL}
-      style={styles.map}
-      onDidFinishLoadingMap={onMapReady}
-      compass
-      compassPosition={{ top: 48, right: 8 }}
-      attributionPosition={
-        bottomInset == null
-          ? { bottom: 8, right: 8 }
-          : { bottom: bottomInset + 8, right: 8 }
-      }
-      logoPosition={
-        bottomInset == null ? undefined : { bottom: bottomInset + 8, left: 8 }
-      }
-      onPress={handlePress}
+    <View
+      style={styles.fill}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.height);
+        setMapHeight((prev) => (prev === next ? prev : next));
+      }}
     >
-      <Camera
-        ref={cameraRef}
-        initialViewState={{
-          center: toLngLat(start ?? DEFAULT_MAP_CENTER),
-          zoom: 12,
-        }}
-      />
-      <RasterDEMSource
-        id="aws-terrarium"
-        tiles={[TERRARIUM_TILE_URL]}
-        tileSize={256}
-        maxzoom={15}
-        encoding="terrarium"
-      />
-      {showSpeed && speedTrace ? (
-        <SpeedHeatLine segments={speedTrace.segments} />
-      ) : segments.length > 0 ? (
-        <GradeHeatLine segments={segments} />
-      ) : geometry ? (
-        <RouteLine coords={geometry.coords} />
-      ) : null}
-      {speedTrace && speedTrace.markers.length > 0 ? (
-        <SpeedMarkers markers={speedTrace.markers} />
-      ) : null}
-      {start ? (
-        <DraggablePin
-          id="start-pin"
-          kind="start"
-          coordinate={start}
-          draggable={interactivePins}
-          onChange={onStartChange ?? (() => undefined)}
+      <Map
+        ref={mapRef}
+        androidView={androidView}
+        mapStyle={OPENFREEMAP_STYLE_URL}
+        style={StyleSheet.absoluteFill}
+        onDidFinishLoadingMap={onMapReady}
+        compass
+        compassPosition={{ top: 48, right: 8 }}
+        attributionPosition={
+          bottomInset == null
+            ? { bottom: 8, right: 8 }
+            : { bottom: bottomInset + 8, right: 8 }
+        }
+        logoPosition={
+          bottomInset == null ? undefined : { bottom: bottomInset + 8, left: 8 }
+        }
+        onPress={handlePress}
+      >
+        <Camera
+          ref={cameraRef}
+          initialViewState={{
+            center: toLngLat(start ?? DEFAULT_MAP_CENTER),
+            zoom: 12,
+          }}
         />
-      ) : null}
-      {end ? (
-        <DraggablePin
-          id="end-pin"
-          kind="end"
-          coordinate={end}
-          draggable={interactivePins}
-          onChange={onEndChange ?? (() => undefined)}
+        <RasterDEMSource
+          id="aws-terrarium"
+          tiles={[TERRARIUM_TILE_URL]}
+          tileSize={256}
+          maxzoom={15}
+          encoding="terrarium"
         />
-      ) : null}
-    </Map>
+        {showSpeed && speedTrace ? (
+          <SpeedHeatLine segments={speedTrace.segments} />
+        ) : segments.length > 0 ? (
+          <GradeHeatLine segments={segments} />
+        ) : geometry ? (
+          <RouteLine coords={geometry.coords} />
+        ) : null}
+        {speedTrace && speedTrace.markers.length > 0 ? (
+          <SpeedMarkers markers={speedTrace.markers} />
+        ) : null}
+        <SearchHits hits={searchHits} />
+        {start ? (
+          <DraggablePin
+            id="start-pin"
+            kind="start"
+            coordinate={start}
+            draggable={interactivePins}
+            onChange={onStartChange ?? (() => undefined)}
+          />
+        ) : null}
+        {end ? (
+          <DraggablePin
+            id="end-pin"
+            kind="end"
+            coordinate={end}
+            draggable={interactivePins}
+            onChange={onEndChange ?? (() => undefined)}
+          />
+        ) : null}
+      </Map>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  map: { flex: 1 },
+  fill: { flex: 1 },
 });

@@ -242,8 +242,10 @@ export function Sheet({
   /* eslint-enable react-hooks/refs */
 
   const heightLocked = collapsible && (dragging || settling || collapsed);
-  const showDetails =
-    !collapsible || !collapsed || settling || (dragging && pullingUp);
+  const restingCollapsed =
+    collapsed && !dragging && !settling && collapsedHeight > 0;
+  const detailsHidden =
+    collapsible && collapsed && !settling && !(dragging && pullingUp);
 
   const onSheetLayout = (event: LayoutChangeEvent) => {
     const next = Math.ceil(event.nativeEvent.layout.height);
@@ -273,7 +275,9 @@ export function Sheet({
       style={[
         styles.sheet,
         paddingBottom == null ? null : { paddingBottom },
-        heightLocked ? { height: heightAnim } : { maxHeight },
+        heightLocked
+          ? { height: restingCollapsed ? collapsedHeight : heightAnim }
+          : { maxHeight },
         collapsible ? styles.clip : null,
       ]}
     >
@@ -314,9 +318,16 @@ export function Sheet({
           {peek}
         </View>
       ) : null}
-      {showDetails ? (
+      <View
+        accessibilityElementsHidden={detailsHidden}
+        importantForAccessibility={
+          detailsHidden ? 'no-hide-descendants' : 'auto'
+        }
+        pointerEvents={detailsHidden ? 'none' : 'auto'}
+        style={detailsHidden ? styles.stashed : styles.detailsHost}
+      >
         <ScrollView
-          scrollEnabled={scrollEnabled && !dragging}
+          scrollEnabled={scrollEnabled && !dragging && !detailsHidden}
           keyboardShouldPersistTaps="handled"
           nestedScrollEnabled
           style={scrollMax == null ? undefined : { maxHeight: scrollMax }}
@@ -324,10 +335,8 @@ export function Sheet({
         >
           {children}
         </ScrollView>
-      ) : null}
-      {showDetails && footer ? (
-        <View style={styles.footer}>{footer}</View>
-      ) : null}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </View>
     </Animated.View>
   );
 }
@@ -365,6 +374,14 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontSize: type.caption,
     fontWeight: '700',
+  },
+  detailsHost: { flexShrink: 1, minHeight: 0 },
+  stashed: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+    overflow: 'hidden',
   },
   body: { gap: space.sm, paddingTop: space.sm, paddingBottom: space.xs },
   details: { gap: space.sm, paddingBottom: space.xs },

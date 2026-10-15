@@ -42,6 +42,8 @@ type Props = {
   inputRef?: Ref<TextInput>;
   bare?: boolean;
   maxHits?: number;
+  /** Active search matches, so the map can show them beside the list. */
+  onResults?: (hits: PhotonHit[]) => void;
 };
 
 export function AddressSearch({
@@ -58,6 +60,7 @@ export function AddressSearch({
   inputRef,
   bare = false,
   maxHits = 6,
+  onResults,
 }: Props) {
   const [query, setQuery] = useState(value);
   const [pickedQuery, setPickedQuery] = useState<string | null>(
@@ -146,6 +149,27 @@ export function AddressSearch({
   const shown = hits.slice(0, maxHits);
   const showClear = query.length > 0 || (pinKey?.length ?? 0) > 0;
 
+  useEffect(() => {
+    if (!onResults || !active) return;
+    const ready =
+      !picked &&
+      !pending &&
+      !error &&
+      query === debounced &&
+      debounced.trim().length >= 3;
+    onResults(ready ? hits.slice(0, maxHits) : []);
+  }, [
+    active,
+    debounced,
+    error,
+    hits,
+    maxHits,
+    onResults,
+    pending,
+    picked,
+    query,
+  ]);
+
   const clear = () => {
     setPickedQuery(null);
     setQuery('');
@@ -200,45 +224,51 @@ export function AddressSearch({
         </Text>
       ) : null}
       {active && !pending && shown.length > 0 ? (
-        <ScrollView
-          style={styles.hitsScroll}
-          keyboardShouldPersistTaps="handled"
-          nestedScrollEnabled
-        >
-          <View style={styles.hits}>
-            {shown.map((hit) => (
-              <Pressable
-                key={`${hit.lat.toFixed(5)}-${hit.lng.toFixed(5)}-${hit.label}-${hit.subtitle}`}
-                accessibilityLabel={hit.label}
-                accessibilityRole="button"
-                onPress={() => {
-                  onPick(hit);
-                  setQuery(hit.label);
-                  setPickedQuery(hit.label);
-                  setHits([]);
-                  setSearching(false);
-                  setError(null);
-                }}
-                style={({ pressed }) => [
-                  styles.hit,
-                  pressed && styles.hitPressed,
-                ]}
-              >
-                <View style={styles.hitCopy}>
-                  <Text numberOfLines={1} style={styles.hitTitle}>
-                    {hit.title}
-                  </Text>
-                  {hit.subtitle ? (
-                    <Text numberOfLines={1} style={styles.hitSubtitle}>
-                      {hit.subtitle}
+        <>
+          <Text style={styles.status}>Numbered on the map.</Text>
+          <ScrollView
+            style={styles.hitsScroll}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
+            <View style={styles.hits}>
+              {shown.map((hit, index) => (
+                <Pressable
+                  key={`${hit.lat.toFixed(5)}-${hit.lng.toFixed(5)}-${hit.label}-${hit.subtitle}`}
+                  accessibilityLabel={`${index + 1}. ${hit.label}`}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    onPick(hit);
+                    setQuery(hit.label);
+                    setPickedQuery(hit.label);
+                    setHits([]);
+                    setSearching(false);
+                    setError(null);
+                  }}
+                  style={({ pressed }) => [
+                    styles.hit,
+                    pressed && styles.hitPressed,
+                  ]}
+                >
+                  <View style={styles.index}>
+                    <Text style={styles.indexText}>{index + 1}</Text>
+                  </View>
+                  <View style={styles.hitCopy}>
+                    <Text numberOfLines={1} style={styles.hitTitle}>
+                      {hit.title}
                     </Text>
-                  ) : null}
-                </View>
-                <Text style={styles.kind}>{hit.kind}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
+                    {hit.subtitle ? (
+                      <Text numberOfLines={1} style={styles.hitSubtitle}>
+                        {hit.subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.kind}>{hit.kind}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        </>
       ) : null}
     </View>
   );
@@ -280,6 +310,19 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
+  },
+  index: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indexText: {
+    color: colors.bg,
+    fontSize: type.caption,
+    fontWeight: '800',
   },
   hitPressed: { opacity: 0.7 },
   hitCopy: { flex: 1, gap: 2 },

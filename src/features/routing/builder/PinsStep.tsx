@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { LatLng } from '@/core/types';
 import { AddressSearch } from '@/features/geocoding/AddressSearch';
+import type { PhotonHit } from '@/features/geocoding/photonSchema';
 import {
   noteSearchFix,
   useSearchBias,
@@ -19,12 +20,18 @@ function pinValue(label: string | null, point: LatLng | null): string {
   return `${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}`;
 }
 
+type Props = {
+  collapsed?: boolean;
+  onSearchHits?: (hits: PhotonHit[]) => void;
+  onPlaced?: (point: LatLng) => void;
+};
+
 function pinKey(label: string | null, point: LatLng | null): string {
   if (!point) return '';
   return `${point.lat.toFixed(5)}:${point.lng.toFixed(5)}:${label ?? ''}`;
 }
 
-export function PinsStep() {
+export function PinsStep({ collapsed = false, onSearchHits, onPlaced }: Props) {
   const start = useRouteDraft((s) => s.start);
   const end = useRouteDraft((s) => s.end);
   const startLabel = useRouteDraft((s) => s.startLabel);
@@ -55,6 +62,12 @@ export function PinsStep() {
     if (editing !== 'end') endRef.current?.blur();
   }, [editing]);
 
+  useEffect(() => {
+    if (!collapsed) return;
+    startRef.current?.blur();
+    endRef.current?.blur();
+  }, [collapsed]);
+
   const locateHere = async () => {
     setLocating(true);
     const result = await getCurrentLatLng();
@@ -66,21 +79,18 @@ export function PinsStep() {
     noteSearchFix(result.value);
     setBiasRevision((value) => value + 1);
     setStart(result.value, 'Current location');
-    if (mode === 'ab' && !end) {
-      setActivePin('end');
-      startRef.current?.blur();
-      endRef.current?.focus();
-    }
+    if (mode === 'ab' && !end) setActivePin('end');
+    onPlaced?.(result.value);
   };
 
   const hint =
     mode === 'loop'
-      ? 'Favours mountain and country roads around the start.'
+      ? 'Favours mountain and country roads around the start. Drag the sheet down to place it on the map.'
       : !start
-        ? 'Search a start, or tap the map.'
+        ? 'Search a start, or drag the sheet down and tap the map.'
         : !end
-          ? 'Now search the finish.'
-          : 'Tap a stop to change it. Map taps land on the highlighted one.';
+          ? 'Now search the finish, or drag the sheet down and tap the map.'
+          : 'Tap a stop to change it. Drag the sheet down and tap the map. Taps land on the highlighted stop.';
 
   return (
     <View style={styles.panel}>
@@ -139,15 +149,14 @@ export function PinsStep() {
                 editing === 'start' ? 'Start, selected' : 'Start'
               }
               clearLabel="Clear start"
+              onResults={onSearchHits}
               onFocus={() => setActivePin('start')}
               onClear={clearStart}
               onPick={(hit) => {
-                setStart({ lat: hit.lat, lng: hit.lng }, hit.label);
-                if (mode === 'ab' && !end) {
-                  setActivePin('end');
-                  startRef.current?.blur();
-                  endRef.current?.focus();
-                }
+                const point = { lat: hit.lat, lng: hit.lng };
+                setStart(point, hit.label);
+                if (mode === 'ab' && !end) setActivePin('end');
+                onPlaced?.(point);
               }}
             />
           </View>
@@ -212,10 +221,13 @@ export function PinsStep() {
                     editing === 'end' ? 'Finish, selected' : 'Finish'
                   }
                   clearLabel="Clear finish"
+                  onResults={onSearchHits}
                   onFocus={() => setActivePin('end')}
                   onClear={clearEnd}
                   onPick={(hit) => {
-                    setEnd({ lat: hit.lat, lng: hit.lng }, hit.label);
+                    const point = { lat: hit.lat, lng: hit.lng };
+                    setEnd(point, hit.label);
+                    onPlaced?.(point);
                   }}
                 />
               </View>
