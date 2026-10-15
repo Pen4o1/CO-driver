@@ -16,7 +16,7 @@ import { derivePaceNotes } from '@/core/pacenotes';
 import type { GeoFix, LatLng, RouteGeometry, RouteStyle } from '@/core/types';
 import { DriveMapView } from '@/features/coach/DriveMapView';
 import { DriveSummaryCard } from '@/features/coach/DriveSummaryCard';
-import { SetFinishHere } from '@/features/coach/SetFinishHere';
+import { DriveStopBar } from '@/features/coach/SetFinishHere';
 import {
   finishDrive,
   getDrive,
@@ -24,7 +24,6 @@ import {
   listDriveFixes,
 } from '@/features/storage';
 import { useSettings } from '@/state/settings';
-import { Button } from '@/ui/Button';
 import { NavRow } from '@/ui/navigation';
 import { colors, space, type } from '@/ui/theme';
 
@@ -167,34 +166,34 @@ export default function DriveSummaryScreen() {
             onOpenMap={() => setMapOpen(true)}
           />
         </ScrollView>
-        {pins ? (
-          <SetFinishHere
-            routeId={routeId}
-            profileId={pins.profileId}
-            start={pins.start}
-            end={pins.end}
-            fixes={fixes}
-            onUpdated={(next) => {
-              setGeometry(next);
-              const end = next.coords[next.coords.length - 1];
-              if (!end) return;
-              setPins((prev) => (prev ? { ...prev, end } : prev));
-            }}
-          />
-        ) : null}
-        {canResume ? (
-          <View style={styles.resume}>
-            <Text style={styles.hint}>
-              {formatDistanceKm(leftM, units)} left. Pick up where you stopped.
-            </Text>
-            <Button
-              label="Resume drive"
-              onPress={() =>
-                router.replace(`/drive/${routeId}?resume=${savedDriveId}`)
-              }
-            />
-          </View>
-        ) : null}
+        <DriveStopBar
+          canResume={canResume}
+          resumeHint={
+            canResume
+              ? `${formatDistanceKm(leftM, units)} left. Pick up where you stopped.`
+              : null
+          }
+          onResume={() =>
+            router.replace(`/drive/${routeId}?resume=${savedDriveId}`)
+          }
+          finish={
+            pins
+              ? {
+                  routeId,
+                  profileId: pins.profileId,
+                  start: pins.start,
+                  end: pins.end,
+                  fixes,
+                  onUpdated: (next) => {
+                    setGeometry(next);
+                    const end = next.coords[next.coords.length - 1];
+                    if (!end) return;
+                    setPins((prev) => (prev ? { ...prev, end } : prev));
+                  },
+                }
+              : null
+          }
+        />
         {unavailable ? <Text style={styles.note}>{unavailable}</Text> : null}
         <NavRow
           onBack={() => router.replace(routeId ? `/route/${routeId}` : '/')}
@@ -230,7 +229,5 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { gap: space.md, paddingBottom: space.md },
   kicker: { color: colors.muted, fontSize: type.caption, fontWeight: '700' },
-  resume: { gap: space.sm },
-  hint: { color: colors.text, fontSize: type.body, fontWeight: '700' },
   note: { color: colors.muted, fontSize: type.caption },
 });

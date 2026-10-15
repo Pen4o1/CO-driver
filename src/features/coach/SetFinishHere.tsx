@@ -8,14 +8,66 @@ import { colors, space, type } from '@/ui/theme';
 
 import { saveStoppedFinish } from './saveStoppedFinish';
 
-type Props = {
+export type FinishNotice = { text: string; failed: boolean };
+
+type FinishProps = {
   routeId: string;
   profileId: RouteStyle;
   start: LatLng;
   end: LatLng;
   fixes: readonly GeoFix[];
   onUpdated: (geometry: RouteGeometry) => void;
+  onNotice?: (notice: FinishNotice | null) => void;
 };
+
+type BarProps = {
+  canResume: boolean;
+  resumeHint: string | null;
+  onResume: () => void;
+  finish: Omit<FinishProps, 'onNotice'> | null;
+};
+
+export function DriveStopBar({
+  canResume,
+  resumeHint,
+  onResume,
+  finish,
+}: BarProps) {
+  const [endNotice, setEndNotice] = useState<FinishNotice | null>(null);
+  const stopped = finish ? stoppedFinish(finish.fixes) : null;
+  const showEnd =
+    finish != null &&
+    stopped != null &&
+    !finishAlreadySet(finish.end, stopped) &&
+    endNotice?.failed !== false;
+  if (!canResume && !showEnd && !endNotice) return null;
+  return (
+    <View style={styles.actions}>
+      {canResume && resumeHint ? (
+        <Text style={styles.hint}>{resumeHint}</Text>
+      ) : null}
+      {canResume || showEnd ? (
+        <View style={styles.row}>
+          {canResume ? (
+            <Button
+              label="Resume drive"
+              onPress={onResume}
+              style={styles.choice}
+            />
+          ) : null}
+          {showEnd && finish ? (
+            <SetFinishHere {...finish} onNotice={setEndNotice} />
+          ) : null}
+        </View>
+      ) : null}
+      {endNotice ? (
+        <Text style={endNotice.failed ? styles.err : styles.ok}>
+          {endNotice.text}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export function SetFinishHere({
   routeId,
@@ -24,18 +76,16 @@ export function SetFinishHere({
   end,
   fixes,
   onUpdated,
-}: Props) {
+  onNotice,
+}: FinishProps) {
   const stopped = stoppedFinish(fixes);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
   const sameFinish = stopped != null && finishAlreadySet(end, stopped);
 
   const commit = async (point: LatLng) => {
     setBusy(true);
-    setFailed(false);
-    setMessage(null);
+    onNotice?.(null);
     const result = await saveStoppedFinish({
       routeId,
       start,
@@ -44,54 +94,61 @@ export function SetFinishHere({
     });
     setBusy(false);
     if (!result.ok) {
-      setFailed(true);
-      setMessage(result.error.message);
+      onNotice?.({ text: result.error.message, failed: true });
       return;
     }
     onUpdated(result.value.geometry);
     setSaved(true);
-    setMessage(
-      'Finish updated. Prepare the calls again before the next drive.',
-    );
+    onNotice?.({
+      text: 'Finish updated. Prepare the calls again before the next drive.',
+      failed: false,
+    });
   };
 
   const ask = () => {
     if (!stopped || busy) return;
     Alert.alert(
-      'Set the finish here?',
+      'Mark as the end?',
       'The route is recalculated from the start to where you stopped. This drive cannot be continued, and calls need to be prepared again.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Set finish', onPress: () => void commit(stopped) },
+        {
+          text: 'Mark as end',
+          style: 'destructive',
+          onPress: () => void commit(stopped),
+        },
       ],
     );
   };
 
-  if (!stopped || sameFinish || saved) {
-    return message ? <Text style={styles.ok}>{message}</Text> : null;
-  }
+  if (!stopped || sameFinish || saved) return null;
 
   return (
-    <View style={styles.box}>
-      <Text style={styles.hint}>
-        Finish pin in the wrong place? Move it to where this drive ended.
-      </Text>
-      <Button
-        label={busy ? 'Updating finish…' : 'Set finish to where I stopped'}
-        variant="secondary"
-        disabled={busy}
-        onPress={ask}
-      />
-      {message ? (
-        <Text style={failed ? styles.err : styles.ok}>{message}</Text>
-      ) : null}
-    </View>
+    <Button
+      label={busy ? 'Saving…' : 'Mark as end'}
+      accessibilityHint="Moves the finish pin to where you stopped. This drive cannot be continued."
+      variant="secondary"
+      disabled={busy}
+      onPress={ask}
+      style={styles.end}
+    />
   );
 }
 
+const choice = {
+  flexGrow: 1,
+  flexShrink: 1,
+  flexBasis: 0,
+  minWidth: 0,
+  minHeight: 52,
+} as const;
+
 const styles = StyleSheet.create({
-  box: { gap: space.sm },
-  hint: { color: colors.muted, fontSize: type.caption },
+  actions: { gap: space.sm, flexShrink: 0 },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: space.sm },
+  choice,
+  end: { ...choice, borderColor: colors.danger },
+  hint: { color: colors.text, fontSize: type.body, fontWeight: '700' },
   ok: { color: colors.text, fontSize: type.caption, fontWeight: '700' },
   err: { color: colors.danger, fontSize: type.caption },
 });

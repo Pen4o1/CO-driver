@@ -56,8 +56,9 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.md,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   primary: { backgroundColor: colors.accent },
   secondary: {
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
     color: colors.bg,
     fontSize: type.body,
     fontWeight: '700',
+    textAlign: 'center',
   },
   textSecondary: { color: colors.text },
   textGhost: { color: colors.accent },
