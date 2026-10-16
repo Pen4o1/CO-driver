@@ -22,6 +22,68 @@ function unsmoothedBearings(coords: LatLng[]): number[] {
 }
 
 /**
+ * Elevation at `distanceM` along the source profile.
+ * Linear in arc length, same short-hop assumption as the plan resample.
+ */
+function sampleSeries(
+  values: Float64Array,
+  cumulative: Float64Array,
+  distanceM: number,
+): number {
+  const last = values.length - 1;
+  if (last < 0) {
+    return Number.NaN;
+  }
+  if (distanceM <= cumulative[0]) {
+    return values[0];
+  }
+  if (distanceM >= cumulative[last]) {
+    return values[last];
+  }
+  let lo = 0;
+  let hi = last;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumulative[mid] <= distanceM) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  const span = cumulative[hi] - cumulative[lo];
+  const t = span <= 1e-9 ? 0 : (distanceM - cumulative[lo]) / span;
+  return values[lo] + (values[hi] - values[lo]) * t;
+}
+
+function elevationOnCentreline(
+  geometry: RouteGeometry,
+  targetCumulative: Float64Array,
+): Float64Array | null {
+  const source = geometry.elevationM;
+  if (
+    source === null ||
+    source.length !== geometry.coords.length ||
+    source.length !== geometry.cumulative.length ||
+    source.length < 2
+  ) {
+    return null;
+  }
+  const out = new Float64Array(targetCumulative.length);
+  for (let i = 0; i < targetCumulative.length; i += 1) {
+    const height = sampleSeries(
+      source,
+      geometry.cumulative,
+      targetCumulative[i],
+    );
+    if (!Number.isFinite(height)) {
+      return null;
+    }
+    out[i] = height;
+  }
+  return out;
+}
+
+/**
  * Fit a 5 m centreline, Hann-smooth bearings, compute signed curvature.
  *
  * k[i] = bearingDelta(i-1, i+1) / (2 * ds) in rad/m (SPEC §4).
@@ -64,6 +126,7 @@ export function resampleCentreline(geometry: RouteGeometry): Centreline {
     dThetaDeg,
     rawDThetaDeg,
     curvaturePerM,
+    elevationM: elevationOnCentreline(geometry, cumulative),
     dsM: RESAMPLE_M,
     lengthM,
   };

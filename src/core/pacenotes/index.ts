@@ -1,5 +1,6 @@
 export { resampleCentreline } from './resample';
 export { detectCornerSpans } from './detectCorners';
+export { attachHills, detectHills } from './detectHills';
 export { gradeCorner, gradeCorners, impliedRouterGrade } from './grade';
 export { mergeJunctions } from './mergeJunctions';
 export { roundDistanceM, spokenDistanceM } from './distances';
@@ -18,6 +19,7 @@ export {
 export type {
   Centreline,
   DetectedCorner,
+  HillFeature,
   GradedCorner,
   GradeDisagreement,
   StraightRun,

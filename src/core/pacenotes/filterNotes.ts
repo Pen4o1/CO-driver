@@ -38,6 +38,24 @@ function keepNote(note: PaceNote, options: NoteFilterOptions): boolean {
   }
 }
 
+function withoutHiddenCrests(
+  notes: PaceNote[],
+  includeCrests: boolean,
+): PaceNote[] {
+  if (includeCrests) {
+    return notes;
+  }
+  return notes.map((note) => {
+    if (!note.modifiers.includes('over-crest')) {
+      return note;
+    }
+    return {
+      ...note,
+      modifiers: note.modifiers.filter((modifier) => modifier !== 'over-crest'),
+    };
+  });
+}
+
 function rechain(notes: PaceNote[]): PaceNote[] {
   return notes.map((note, i) => {
     if (note.type !== 'corner') {
@@ -74,6 +92,7 @@ export function filterNotes(
 ): PaceNote[] {
   const kept = notes.filter((note) => keepNote(note, options));
   const chained = rechain(kept);
-  const gapped = recomputeGaps(chained);
+  const crests = withoutHiddenCrests(chained, options.includeCrests);
+  const gapped = recomputeGaps(crests);
   return applySpoken(gapped, options.verbosity);
 }

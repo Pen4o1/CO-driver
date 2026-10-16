@@ -13,6 +13,7 @@ import {
 } from './attributes';
 import { buildNotes } from './buildNotes';
 import { detectCornerSpans } from './detectCorners';
+import { attachHills } from './detectHills';
 import { DEFAULT_NOTE_FILTER, filterNotes } from './filterNotes';
 import { gradeCorners } from './grade';
 import { mergeJunctions } from './mergeJunctions';
@@ -46,7 +47,8 @@ export function derivePaceNotesDetailed(
     [...spans, ...gentle].sort((a, b) => a.apexDistance - b.apexDistance),
   );
   const attributed = applyCornerAttributes(line, combined);
-  const graded = gradeCorners(attributed);
+  const withHills = attachHills(line, attributed);
+  const graded = gradeCorners(withHills);
   const merged = mergeJunctions(geometry, graded, steps);
   const straights = detectStraights(line, merged.corners);
   const rawNotes = buildNotes(

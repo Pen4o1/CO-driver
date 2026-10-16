@@ -10,8 +10,20 @@ export type Centreline = {
   rawDThetaDeg: Float64Array;
   /** k = dθ_rad / ds, positive = right. */
   curvaturePerM: Float64Array;
+  /** DEM height per centreline sample. Null when the route has no elevation. */
+  elevationM: Float64Array | null;
   dsM: number;
   lengthM: number;
+};
+
+export type HillFeature = {
+  kind: 'crest' | 'descent';
+  entryDistance: number;
+  exitDistance: number;
+  /** Crest high point, or midpoint of a descent. */
+  atDistance: number;
+  /** Metres of rise-and-fall (crest) or net drop (descent). */
+  reliefM: number;
 };
 
 export type DetectedCorner = {
@@ -32,6 +44,10 @@ export type DetectedCorner = {
   opens: boolean;
   isLong: boolean;
   isShort: boolean;
+  /** High point is in this corner, or in the 60 m before its entry. */
+  overCrest: boolean;
+  /** Apex sits on a sustained descent. */
+  downhill: boolean;
 };
 
 export type GradedCorner = DetectedCorner & {

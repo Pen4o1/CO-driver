@@ -36,6 +36,29 @@ describe('filterNotes extras', () => {
     stub({ id: 'f', type: 'finish', atDistance: 400 }),
   ];
 
+  it('drops over-crest words when crests are off and keeps downhill', () => {
+    const notes = filterNotes(
+      [
+        stub({ id: 's', type: 'start', atDistance: 0 }),
+        stub({
+          id: 'c',
+          type: 'corner',
+          grade: 4,
+          direction: 'left',
+          atDistance: 120,
+          entryDistance: 80,
+          exitDistance: 160,
+          modifiers: ['over-crest', 'downhill'],
+        }),
+      ],
+      { ...DEFAULT_NOTE_FILTER, includeStraights: false, includeCrests: false },
+    );
+    const corner = notes.find((note) => note.type === 'corner');
+    expect(corner?.modifiers).toEqual(['downhill']);
+    expect(corner?.spokenShort).toContain('downhill');
+    expect(corner?.spokenShort).not.toContain('over crest');
+  });
+
   it('drops crests, care, junctions and finish when toggled off', () => {
     const filtered = filterNotes(notes, {
       ...DEFAULT_NOTE_FILTER,

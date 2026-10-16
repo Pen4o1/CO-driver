@@ -67,6 +67,8 @@ describe('grade table (SPEC §5)', () => {
       opens: false,
       isLong: false,
       isShort: false,
+      overCrest: false,
+      downhill: false,
     });
     expect(fake?.grade).toBe(2);
   });

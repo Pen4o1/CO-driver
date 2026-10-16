@@ -15,7 +15,7 @@ exports[`Sofia → Zlatnite Mostove fixture grade-3 threshold removes only corne
   "750, right four.",
   "200, right five.",
   "100, left four.",
-  "700, right five.",
+  "700, right five, over crest.",
   "70, left four.",
   "50, left four.",
   "250, left four.",
@@ -45,7 +45,7 @@ exports[`Sofia → Zlatnite Mostove fixture grade-3 threshold removes only corne
   "100, left four.",
   "250, right four.",
   "70, left four.",
-  "100, left four.",
+  "100, left four, downhill.",
   "200, left four.",
   "80, right four.",
   "100, left four.",
@@ -248,7 +248,7 @@ exports[`Sofia → Zlatnite Mostove fixture snapshots the full note list 1`] = `
     "chain": null,
     "dir": "right",
     "grade": 5,
-    "short": "700, right five.",
+    "short": "700, right five, over crest.",
     "type": "corner",
   },
   {
@@ -680,7 +680,7 @@ exports[`Sofia → Zlatnite Mostove fixture snapshots the full note list 1`] = `
     "chain": null,
     "dir": "left",
     "grade": 4,
-    "short": "100, left four.",
+    "short": "100, left four, downhill.",
     "type": "corner",
   },
   {
@@ -760,7 +760,7 @@ exports[`Sofia → Zlatnite Mostove fixture snapshots the full note list 1`] = `
     "chain": "then",
     "dir": "left",
     "grade": 1,
-    "short": "150, hairpin left.",
+    "short": "150, hairpin left, over crest.",
     "type": "corner",
   },
   {
@@ -912,7 +912,7 @@ exports[`Sofia → Zlatnite Mostove fixture snapshots the full note list 1`] = `
     "chain": null,
     "dir": "right",
     "grade": 3,
-    "short": "200, right three.",
+    "short": "200, right three, over crest.",
     "type": "corner",
   },
   {

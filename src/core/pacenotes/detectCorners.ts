@@ -121,6 +121,8 @@ function toCorner(line: Centreline, span: RawSpan): DetectedCorner | null {
     opens: false,
     isLong: false,
     isShort: false,
+    overCrest: false,
+    downhill: false,
   };
 }
 

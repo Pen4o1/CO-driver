@@ -10,6 +10,8 @@ function modifiersOf(corner: GradedCorner): NoteModifier[] {
   if (corner.isLong) mods.push('long');
   if (corner.isShort) mods.push('short');
   if (corner.grade <= 2) mods.push('dont-cut');
+  if (corner.overCrest) mods.push('over-crest');
+  if (corner.downhill) mods.push('downhill');
   return mods;
 }
 

@@ -34,6 +34,18 @@ function modifierClause(modifiers: NoteModifier[]): string {
   return parts.length === 0 ? '' : `, ${parts.join(', ')}`;
 }
 
+/** Hill words ride with the corner at every call length. */
+function hillClause(modifiers: NoteModifier[]): string {
+  const parts: string[] = [];
+  if (modifiers.includes('over-crest')) {
+    parts.push(MODIFIER_TEXT['over-crest']);
+  }
+  if (modifiers.includes('downhill')) {
+    parts.push(MODIFIER_TEXT.downhill);
+  }
+  return parts.length === 0 ? '' : `, ${parts.join(', ')}`;
+}
+
 function cornerPhrase(note: PaceNote): string {
   if (note.junctionInstruction) {
     const dir = note.direction ?? 'left';
@@ -83,7 +95,9 @@ export function spokenFull(note: PaceNote, next?: PaceNote): string {
     return d > 0 ? `In ${d}, care` : 'care';
   }
   const head = d > 0 ? `In ${d}, ${cornerPhrase(note)}` : cornerPhrase(note);
-  const mods = note.junctionInstruction ? '' : modifierClause(note.modifiers);
+  const mods = note.junctionInstruction
+    ? hillClause(note.modifiers)
+    : modifierClause(note.modifiers);
   if (note.chain && next && next.type === 'corner') {
     return `${head}${mods}, ${note.chain} ${partnerPhrase(next)}.`;
   }
@@ -106,7 +120,8 @@ export function spokenShort(note: PaceNote): string {
   }
   if (note.type === 'corner' && note.direction && note.grade) {
     const phrase = cornerPhrase(note);
-    return d > 0 ? `${d}, ${phrase}.` : `${phrase}.`;
+    const hills = hillClause(note.modifiers);
+    return d > 0 ? `${d}, ${phrase}${hills}.` : `${phrase}${hills}.`;
   }
   return note.spokenFull;
 }
@@ -115,10 +130,9 @@ export function spokenShort(note: PaceNote): string {
 export function spokenTerse(note: PaceNote): string {
   if (note.type === 'corner' && note.direction && note.grade) {
     const g = gradeWord(note.grade);
-    if (g === 'hairpin') {
-      return `hairpin ${note.direction}`;
-    }
-    return `${g} ${note.direction}`;
+    const head =
+      g === 'hairpin' ? `hairpin ${note.direction}` : `${g} ${note.direction}`;
+    return `${head}${hillClause(note.modifiers)}`;
   }
   return spokenShort(note).replace(/\.$/, '');
 }

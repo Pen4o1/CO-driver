@@ -131,6 +131,8 @@ export function detectGentleCorners(
         opens: false,
         isLong: false,
         isShort: false,
+        overCrest: false,
+        downhill: false,
       });
     }
     runStart = null;

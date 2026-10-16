@@ -45,3 +45,21 @@ export const GENTLE_STEP_DEG = 0.08;
 /** Quiet 5 m samples that end a sweeper. 12 samples is 60 m of straight. */
 export const GENTLE_GAP_SAMPLES = 12;
 export const CURVATURE_EPS = 1e-7;
+
+/** Shape smooth. The 100 m ascent window would flatten a crest. */
+export const HILL_SMOOTH_M = 30;
+/** Rise and fall measured on this shoulder. */
+export const CREST_SIDE_M = 40;
+/** Both shoulders must clear this or it is a roller, not a crest. */
+export const CREST_RELIEF_M = 3;
+export const CREST_MERGE_M = 45;
+/** A crest this close before entry belongs to that corner. */
+export const CREST_LEAD_M = 60;
+/** Sustained descent: at or steeper than −5% … */
+export const DESCENT_SLOPE = -0.05;
+/** … for at least this long … */
+export const DESCENT_MIN_M = 80;
+/** … and at least this much height lost. */
+export const DESCENT_DROP_M = 5;
+/** A short easing does not split one descent into two. */
+export const DESCENT_GAP_M = 25;

@@ -117,6 +117,18 @@ export function makeClosedCircle(radiusM: number, stepM = 2): RouteGeometry {
   return buildRouteGeometry([start, ...arc.coords, start], null);
 }
 
+/** Paint an elevation profile onto an existing line, indexed like `coords`. */
+export function withElevation(
+  geometry: RouteGeometry,
+  heightAtM: (distanceM: number) => number,
+): RouteGeometry {
+  const elevationM = new Float64Array(geometry.coords.length);
+  for (let i = 0; i < geometry.coords.length; i += 1) {
+    elevationM[i] = heightAtM(geometry.cumulative[i]);
+  }
+  return buildRouteGeometry(geometry.coords, elevationM);
+}
+
 export function geometryFromLngLat(
   tuples: [number, number][] | [number, number, number][],
 ): RouteGeometry {
