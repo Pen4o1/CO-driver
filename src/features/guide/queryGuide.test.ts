@@ -42,12 +42,53 @@ describe('queryGuide', () => {
     if (!result.ok) return;
     expect(result.value.answer).toBe('Grade 4 is a medium corner.');
     expect(result.value.sources).toEqual(['grades.md']);
+    expect(result.value.tables).toEqual([]);
     expect(result.value.matches[0]?.chunk_index).toBe(2);
+    expect(result.value.matches[0]?.tables).toEqual([]);
+    expect(result.value.matches[0]?.kind).toBeUndefined();
     expect(requested).toBe(GUIDE_QUERY_URL);
     expect(JSON.parse(body)).toEqual({
       query: 'What is a grade 4?',
       top_k: GUIDE_TOP_K,
     });
+  });
+
+  it('keeps tables and the match kind from the new response', async () => {
+    const fetchImpl = jest.fn(async () =>
+      jsonResponse({
+        answer: 'A 1 is a hairpin.',
+        sources: ['CLIENT-GUIDE.md'],
+        tables: [
+          {
+            title: '1. What a grade means',
+            headers: ['Grade', 'Name on screen'],
+            rows: [['1', 'Hairpin']],
+          },
+        ],
+        matches: [
+          {
+            text: '| Grade | Name on screen |',
+            source: 'CLIENT-GUIDE.md',
+            score: 0.9,
+            chunk_index: 4,
+            kind: 'table',
+            tables: [
+              {
+                title: '1. What a grade means',
+                headers: ['Grade', 'Name on screen'],
+                rows: [['1', 'Hairpin']],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const result = await queryGuide('What do grades mean?', { fetchImpl });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.tables[0]?.title).toBe('1. What a grade means');
+    expect(result.value.tables[0]?.rows).toEqual([['1', 'Hairpin']]);
+    expect(result.value.matches[0]?.kind).toBe('table');
   });
 
   it('does not call the network for a blank question', async () => {

@@ -7,6 +7,8 @@ import { TextField } from '@/ui/TextField';
 import { colors, space, type } from '@/ui/theme';
 
 import type { HttpGet } from '../routing/httpErrors';
+import { GuideAnswerView } from './GuideAnswerView';
+import type { GuideAnswer } from './guideSchema';
 import { isGuideCancelled, queryGuide } from './queryGuide';
 
 const PROMPTS = [
@@ -28,8 +30,7 @@ const fetchGuide: HttpGet = (url, init) => fetch(url, init);
 
 export function GuideAskPanel() {
   const [query, setQuery] = useState('');
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [sources, setSources] = useState<string[]>([]);
+  const [guide, setGuide] = useState<GuideAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(0);
@@ -52,8 +53,7 @@ export function GuideAskPanel() {
     setQuery(trimmed);
     setBusy(true);
     setError(null);
-    setAnswer(null);
-    setSources([]);
+    setGuide(null);
     void queryGuide(
       trimmed,
       { fetchImpl: fetchGuide },
@@ -66,12 +66,13 @@ export function GuideAskPanel() {
         setError(result.error.message);
         return;
       }
-      setAnswer(result.value.answer);
-      setSources(result.value.sources);
+      setGuide(result.value);
     });
   };
 
-  const sourceLine = sources.filter((source) => source.length > 0).join(', ');
+  const sourceLine = (guide?.sources ?? [])
+    .filter((source) => source.length > 0)
+    .join(', ');
 
   return (
     <>
@@ -103,9 +104,9 @@ export function GuideAskPanel() {
             {error}
           </Text>
         ) : null}
-        {answer ? (
-          <View accessibilityLiveRegion="polite">
-            <Text style={styles.answer}>{answer}</Text>
+        {guide ? (
+          <View style={styles.result}>
+            <GuideAnswerView guide={guide} />
             {sourceLine ? (
               <Text style={styles.sources}>From {sourceLine}</Text>
             ) : null}
@@ -133,6 +134,6 @@ const styles = StyleSheet.create({
   },
   loading: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.danger, fontSize: type.caption, lineHeight: 18 },
-  answer: { color: colors.text, fontSize: type.body, lineHeight: 22 },
+  result: { gap: space.sm },
   sources: { color: colors.muted, fontSize: type.caption, lineHeight: 18 },
 });
