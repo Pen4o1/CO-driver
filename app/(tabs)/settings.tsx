@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { GuideAskPanel } from '@/features/guide/GuideAskPanel';
 import { CallSettingsPanel } from '@/features/settings/CallSettingsPanel';
 import { ProfileSettingsPanel } from '@/features/settings/ProfileSettingsPanel';
 import { SettingsLock } from '@/features/settings/SettingsLock';
@@ -10,13 +11,14 @@ import { VoiceSettingsPanel } from '@/features/voice/VoiceSettingsPanel';
 import { Segmented } from '@/ui/Segmented';
 import { colors, space } from '@/ui/theme';
 
-type SectionId = 'drive' | 'voice' | 'calls' | 'setup';
+type SectionId = 'drive' | 'voice' | 'calls' | 'setup' | 'guide';
 
 const SECTIONS: { id: SectionId; label: string }[] = [
   { id: 'drive', label: 'Drive' },
   { id: 'voice', label: 'Voice' },
   { id: 'calls', label: 'Calls' },
   { id: 'setup', label: 'Setup' },
+  { id: 'guide', label: 'Guide' },
 ];
 
 export default function SettingsScreen() {
@@ -47,6 +49,7 @@ export default function SettingsScreen() {
           {section === 'voice' ? <VoiceSettingsPanel /> : null}
           {section === 'calls' ? <CallSettingsPanel /> : null}
           {section === 'setup' ? <SetupSettingsPanel /> : null}
+          {section === 'guide' ? <GuideAskPanel /> : null}
         </SettingsLock>
       </ScrollView>
     </View>
