@@ -1,3 +1,4 @@
+import { parseSilencedCalls, type SilencedCall } from '@/core/pacenotes';
 import { parseRouteVoiceCard, type RouteVoiceCard } from '@/core/settings';
 import type { RouteCandidate, RouteStyle } from '@/core/types';
 
@@ -19,6 +20,7 @@ export type SavedRouteRow = {
   note: string | null;
   photoUri: string | null;
   voiceCard: RouteVoiceCard | null;
+  silenced: SilencedCall[];
 };
 
 export type RouteSummary = {
@@ -39,6 +41,7 @@ export async function saveRoute(input: {
   now?: () => number;
   note?: string | null;
   voiceCard?: RouteVoiceCard | null;
+  silenced?: SilencedCall[];
 }): Promise<string> {
   const now = input.now ?? Date.now;
   const createdAt = now();
@@ -48,8 +51,8 @@ export async function saveRoute(input: {
     `INSERT INTO routes (
       id, name, created_at, profile_id, geometry_json, steps_json,
       breakdown_json, candidate_json, length_m, duration_s, bbox,
-      favourite, note, photo_uri, voice_card_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?)`,
+      favourite, note, photo_uri, voice_card_json, silenced_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?)`,
     [
       id,
       input.name,
@@ -64,6 +67,7 @@ export async function saveRoute(input: {
       JSON.stringify(input.candidate.geometry.bbox),
       input.note ?? null,
       input.voiceCard ? JSON.stringify(input.voiceCard) : null,
+      silencedJson(input.silenced),
     ],
   );
   return id;
@@ -114,6 +118,7 @@ function mapRow(row: {
   note: string | null;
   photo_uri: string | null;
   voice_card_json: string | null;
+  silenced_json: string | null;
 }): SavedRouteRow {
   return {
     id: row.id,
@@ -125,7 +130,22 @@ function mapRow(row: {
     note: row.note,
     photoUri: row.photo_uri,
     voiceCard: parseVoiceCard(row.voice_card_json),
+    silenced: parseSilenced(row.silenced_json),
   };
+}
+
+function silencedJson(silenced: SilencedCall[] | undefined): string | null {
+  if (!silenced || silenced.length === 0) return null;
+  return JSON.stringify(silenced);
+}
+
+function parseSilenced(raw: string | null): SilencedCall[] {
+  if (!raw) return [];
+  try {
+    return parseSilencedCalls(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
 }
 
 function parseVoiceCard(raw: string | null): RouteVoiceCard | null {
@@ -149,9 +169,10 @@ export async function getRoute(id: string): Promise<SavedRouteRow | null> {
     note: string | null;
     photo_uri: string | null;
     voice_card_json: string | null;
+    silenced_json: string | null;
   }>(
     `SELECT id, name, created_at, profile_id, candidate_json,
-            favourite, note, photo_uri, voice_card_json
+            favourite, note, photo_uri, voice_card_json, silenced_json
      FROM routes WHERE id = ?`,
     [id],
   );
@@ -203,6 +224,20 @@ export async function listRoutes(): Promise<RouteSummary[]> {
 export async function renameRoute(id: string, name: string): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE routes SET name = ? WHERE id = ?', [name, id]);
+}
+
+export async function setRouteSilenced(
+  id: string,
+  silenced: SilencedCall[],
+): Promise<void> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    'UPDATE routes SET silenced_json = ? WHERE id = ?',
+    [silencedJson(silenced), id],
+  );
+  if (result.changes === 0) {
+    throw new Error('Route not found');
+  }
 }
 
 export async function setRouteNote(id: string, note: string): Promise<void> {

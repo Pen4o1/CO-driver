@@ -23,8 +23,11 @@ type Props = {
   candidate: RouteCandidate;
   units: UnitSystem;
   notes: PaceNote[];
+  silencedNotes?: PaceNote[];
   clips: Map<string, PreparedClip>;
   callSummary: string;
+  silenceError?: string | null;
+  onSilence?: (note: PaceNote) => void;
   routeId: string;
   overlay: boolean;
   paddingBottom: number;
@@ -39,8 +42,11 @@ export function RoutePreviewDock({
   candidate,
   units,
   notes,
+  silencedNotes = [],
   clips,
   callSummary,
+  silenceError,
+  onSilence,
   routeId,
   overlay,
   paddingBottom,
@@ -84,16 +90,22 @@ export function RoutePreviewDock({
       <GradeHeatStrip geometry={candidate.geometry} />
       <View style={styles.notesHead}>
         <Text style={styles.notesTitle}>Notes</Text>
-        <Text style={styles.caption} numberOfLines={2}>
-          {callSummary}. Tap a note to hear it.
+        <Text style={styles.caption} numberOfLines={3}>
+          {callSummary}. Tap a note to hear it. Silence drops that call. It
+          stays on this point of the road.
         </Text>
+        {silenceError ? (
+          <Text style={styles.caption}>{silenceError}</Text>
+        ) : null}
       </View>
       <RouteNoteList
         notes={notes}
+        silencedNotes={silencedNotes}
         units={units}
         playingId={playingId}
         height={overlay ? undefined : noteHeight}
         onPlay={play}
+        onSilence={onSilence}
       />
       <OfflinePackCard routeId={routeId} bbox={candidate.geometry.bbox} />
     </>

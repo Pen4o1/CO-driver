@@ -14,6 +14,7 @@ export {
   saveRoute,
   setRouteFavourite,
   setRouteNote,
+  setRouteSilenced,
   updateRoute,
 } from './routesRepo';
 export type { RouteSummary, SavedRouteRow } from './routesRepo';

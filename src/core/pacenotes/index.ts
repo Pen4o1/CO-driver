@@ -6,6 +6,15 @@ export { mergeJunctions } from './mergeJunctions';
 export { roundDistanceM, spokenDistanceM } from './distances';
 export { buildNotes, recomputeGaps } from './buildNotes';
 export { filterNotes, DEFAULT_NOTE_FILTER } from './filterNotes';
+export {
+  matchSilenced,
+  parseSilencedCalls,
+  reverseSilenced,
+  silencedCallFromNote,
+  toggleSilenced,
+  SILENCE_MATCH_M,
+} from './silence';
+export type { SilencedCall } from './silence';
 export { notesToScript } from './script';
 export { derivePaceNotes, derivePaceNotesDetailed } from './pipeline';
 export type { DeriveResult } from './pipeline';

@@ -18,12 +18,18 @@ import { DEFAULT_NOTE_FILTER, filterNotes } from './filterNotes';
 import { gradeCorners } from './grade';
 import { mergeJunctions } from './mergeJunctions';
 import { resampleCentreline } from './resample';
+import { matchSilenced, type SilencedCall } from './silence';
 import type { GradeDisagreement } from './types';
 
 export type DeriveResult = {
   notes: PaceNote[];
-  /** Unfiltered note list. Recce uses this to pre-render chain-radius variants. */
+  /**
+   * Unfiltered list with silenced calls already removed.
+   * Recce pre-renders chain-radius variants from this.
+   */
   rawNotes: PaceNote[];
+  /** Calls this filter would speak, which the route has silenced. */
+  silencedNotes: PaceNote[];
   disagreements: GradeDisagreement[];
 };
 
@@ -31,14 +37,16 @@ export function derivePaceNotes(
   geometry: RouteGeometry,
   steps: RouteStep[] = [],
   filter: NoteFilterOptions = DEFAULT_NOTE_FILTER,
+  silenced: SilencedCall[] = [],
 ): PaceNote[] {
-  return derivePaceNotesDetailed(geometry, steps, filter).notes;
+  return derivePaceNotesDetailed(geometry, steps, filter, silenced).notes;
 }
 
 export function derivePaceNotesDetailed(
   geometry: RouteGeometry,
   steps: RouteStep[] = [],
   filter: NoteFilterOptions = DEFAULT_NOTE_FILTER,
+  silenced: SilencedCall[] = [],
 ): DeriveResult {
   const line = resampleCentreline(geometry);
   const spans = detectCornerSpans(line);
@@ -51,15 +59,23 @@ export function derivePaceNotesDetailed(
   const graded = gradeCorners(withHills);
   const merged = mergeJunctions(geometry, graded, steps);
   const straights = detectStraights(line, merged.corners);
-  const rawNotes = buildNotes(
+  const built = buildNotes(
     merged.corners,
     straights,
     merged.junctions,
     line.lengthM,
   );
+  const mutedIds = matchSilenced(built, silenced);
+  const rawNotes =
+    mutedIds.size === 0
+      ? built
+      : built.filter((note) => !mutedIds.has(note.id));
+  const called = filterNotes(built, filter);
   return {
-    notes: filterNotes(rawNotes, filter),
+    notes: mutedIds.size === 0 ? called : filterNotes(rawNotes, filter),
     rawNotes,
+    silencedNotes:
+      mutedIds.size === 0 ? [] : called.filter((note) => mutedIds.has(note.id)),
     disagreements: merged.disagreements,
   };
 }

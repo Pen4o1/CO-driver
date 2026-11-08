@@ -479,7 +479,7 @@ The sheet shows:
 - Climb, or “No elevation”. Climb on this screen is the ascent. A GPX with no height says “No elevation”, and you will not hear crest or downhill.
 - Hairpin count. One is “1 hairpin”.
 - A thin colour strip of the same grades.
-- **Notes**, with the active call card summarised, for example `Bike · Normal · ≤6 · Standard · confirm`. Tap a note to hear it. Hearing it needs the voice to have been prepared, or the device voice for a live preview.
+- **Notes**, with the active call card summarised, for example `Bike · Normal · ≤6 · Standard · confirm`. Tap a note to hear it. Hearing it needs the voice to have been prepared, or the device voice for a live preview. **Silence** drops that one call from the drive and from prepare. The row stays, dimmed, marked Off, and **Hear** puts it back. Start has no Silence. The mute is the distance along the road, the kind of call, and the direction. It is not a change to the grade or the words. Changing the call card recalculates the notes and the same kink stays silent when that point is still on the call, or within 20 metres of the apex. The gap to the next call is recalculated. Prepare voice again if that new sentence should be a recorded clip. A mute that no longer matches a call stays stored and does nothing.
 - **Offline map.** Download once, while online. The pack covers the route plus a 2 km margin, at zoom levels 8 through 16. After that the map works with the network off. Terrain shading is not inside the pack. It fills in after the map has been viewed online.
 
 **Edit** opens:
@@ -490,7 +490,7 @@ The sheet shows:
 | Save note | A private note. It is not spoken. |
 | Edit the road | Reopens the builder on this route. |
 | Duplicate | A second saved copy. |
-| Reverse | A new route, named “Vitosha reversed”. Reversing that copy drops the word and restores “Vitosha”. The line is flipped, climb and descent swap, the router’s turn list is discarded, and the pace notes are calculated again from the flipped line. No new routing request. |
+| Reverse | A new route, named “Vitosha reversed”. Reversing that copy drops the word and restores “Vitosha”. The line is flipped, climb and descent swap, the router’s turn list is discarded, and the pace notes are calculated again from the flipped line. Silenced calls move with that line: distance is measured from the new start, and left and right swap. Finish stays at the new end. No new routing request. |
 | Delete route | Asks first, then deletes the route and its map pack. |
 
 **Prepare voice** records the clips. **Checklist** is the gate before a drive.

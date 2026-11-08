@@ -1,3 +1,4 @@
+import { reverseSilenced } from '@/core/pacenotes';
 import type { RouteVoiceCard } from '@/core/settings';
 import { reverseCandidate, reversedRouteName } from '@/core/tracks';
 
@@ -16,6 +17,7 @@ export async function duplicateRoute(
     now,
     note: row.note,
     voiceCard: row.voiceCard,
+    silenced: row.silenced,
   });
 }
 
@@ -31,6 +33,7 @@ export async function reverseRoute(
     now,
     note: row.note,
     voiceCard: row.voiceCard,
+    silenced: reverseSilenced(row.silenced, row.candidate.geometry.lengthM),
   });
 }
 

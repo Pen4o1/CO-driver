@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS routes (
   favourite INTEGER NOT NULL DEFAULT 0,
   note TEXT,
   photo_uri TEXT,
-  voice_card_json TEXT
+  voice_card_json TEXT,
+  silenced_json TEXT
 );
 CREATE TABLE IF NOT EXISTS voice_cache (
   text_hash TEXT PRIMARY KEY,

@@ -84,6 +84,7 @@ export default function PrepareScreen() {
           row.candidate.geometry,
           row.candidate.steps,
           filter,
+          row.silenced,
         );
         const checklist = planRouteClips(derived.rawNotes, filter);
         const recorded = planRouteClipVariants(derived.rawNotes, filter);
@@ -113,6 +114,7 @@ export default function PrepareScreen() {
         row.candidate.geometry,
         row.candidate.steps,
         filter,
+        row.silenced,
       );
       const active = forceLive ? createTtsProvider('device') : provider;
       const result = await prepareRouteClips({

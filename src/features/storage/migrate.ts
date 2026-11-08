@@ -11,6 +11,10 @@ const ROUTE_COLUMNS: { name: string; sql: string }[] = [
     name: 'voice_card_json',
     sql: 'ALTER TABLE routes ADD COLUMN voice_card_json TEXT',
   },
+  {
+    name: 'silenced_json',
+    sql: 'ALTER TABLE routes ADD COLUMN silenced_json TEXT',
+  },
 ];
 
 export async function migrateSchema(db: SQLiteDatabase): Promise<void> {

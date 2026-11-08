@@ -86,7 +86,12 @@ export default function DriveSummaryScreen() {
         let stats = drive?.stats ?? null;
         if (isBlankDriveStats(stats) && trace.length >= 2) {
           const notes = route
-            ? derivePaceNotes(route.candidate.geometry, route.candidate.steps)
+            ? derivePaceNotes(
+                route.candidate.geometry,
+                route.candidate.steps,
+                undefined,
+                route.silenced,
+              )
             : [];
           const repaired = statsFromTrace(trace, {
             geometry: route?.candidate.geometry ?? null,

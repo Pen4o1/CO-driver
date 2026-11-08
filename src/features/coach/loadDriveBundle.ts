@@ -50,6 +50,7 @@ export async function loadDriveBundle(
     row.candidate.geometry,
     row.candidate.steps,
     filter,
+    row.silenced,
   );
   const prepared = await getVoicePrepare(routeId);
   return {
