@@ -22,7 +22,10 @@
         "NSLocationWhenInUseUsageDescription": "Apex uses your location to place the route start pin and to time spoken pace notes while you drive.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Apex needs background location for continuous voice guidance while driving, including when the screen is off.",
         "NSLocationAlwaysUsageDescription": "Apex needs background location for continuous voice guidance while driving, including when the screen is off.",
-        "UIBackgroundModes": ["location", "audio"]
+        "UIBackgroundModes": [
+          "location",
+          "audio"
+        ]
       }
     },
     "android": {
@@ -70,7 +73,15 @@
           "enableBackgroundPlayback": true,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      [
+    "expo-build-properties",
+    {
+      "ios": {
+        "enableSceneSupport": true
+      }
+    }
+  ]
     ],
     "experiments": {
       "typedRoutes": true
